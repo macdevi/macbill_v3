@@ -61,6 +61,10 @@ class Expense extends Model
 
     public function getCategoryLabelAttribute(): string
     {
+        if ($this->category === 'pembatalan') {
+            return 'Pembatalan pemasangan';
+        }
+
         return self::CATEGORIES[$this->category] ?? 'Lainnya';
     }
 
