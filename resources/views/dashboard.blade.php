@@ -21,6 +21,7 @@
         'billing-dashboard-merged',
         'billing-dashboard-saldo',
         'billing-dashboard-desktop',
+        'billing-dashboard-header',
     ] as $file)
         @if(is_file(public_path('css/'.$file.'.css')))
             <link rel="stylesheet" href="{{ asset('css/'.$file.'.css') }}?v={{ filemtime(public_path('css/'.$file.'.css')) }}">

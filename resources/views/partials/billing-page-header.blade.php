@@ -23,6 +23,13 @@
             </button>
         </div>
 
+        @if(request()->routeIs('dashboard'))
+            <div class="billing-header-brand">
+                <span class="billing-header-brand-name">{{ \App\Models\BillingSetting::current()->business_name }}</span>
+                <span class="billing-header-brand-sub">{{ $headerTitle ?? 'Dashboard' }}</span>
+            </div>
+        @endif
+
         <div class="billing-header-end">
             @can('manage-system')
                 @if(request()->routeIs('packages.*'))
@@ -49,6 +56,16 @@
                     </a>
                 @endif
             @endcan
+
+            @if(request()->routeIs('dashboard'))
+                <div class="billing-header-meta">
+                    <span class="billing-header-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr((string) auth()->user()?->name, 0, 1)) }}</span>
+                    <span class="billing-header-meta-text">
+                        <strong>{{ auth()->user()?->name }}</strong>
+                        <small>{{ \App\Services\InvoicePeriod::today()->locale('id')->translatedFormat('l, j F Y') }}</small>
+                    </span>
+                </div>
+            @endif
 
             <div class="account billing-header-account"
                 aria-label="Pilihan tampilan"></div>
