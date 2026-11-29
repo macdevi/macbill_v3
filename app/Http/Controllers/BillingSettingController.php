@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BillingSetting;
+use App\Services\FaviconMaker;
 use App\Services\LoginScreen;
 use App\Services\ReceiptText;
 use App\Services\WhatsAppMessage;
@@ -165,5 +166,34 @@ class BillingSettingController extends Controller
 
         return redirect()->route('billing-settings.index')
             ->with('status', 'Tampilan login disimpan.');
+    }
+
+    public function updateFavicon(Request $request): RedirectResponse
+    {
+        if ($request->has('reset')) {
+            FaviconMaker::reset();
+
+            return redirect()->route('billing-settings.index')
+                ->with('status', 'Ikon situs dikembalikan ke bawaan.');
+        }
+
+        $request->validate([
+            'favicon' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
+        ], [
+            'favicon.required' => 'Pilih gambar terlebih dahulu.',
+            'favicon.file' => 'Berkas gambar tidak valid.',
+            'favicon.mimes' => 'Gunakan gambar PNG, JPG, atau WebP.',
+            'favicon.max' => 'Ukuran gambar maksimal 1 MB.',
+            'favicon.uploaded' => 'Unggahan gagal. Pastikan ukuran gambar maksimal 1 MB.',
+        ]);
+
+        try {
+            FaviconMaker::store($request->file('favicon'));
+        } catch (\RuntimeException $e) {
+            throw ValidationException::withMessages(['favicon' => $e->getMessage()]);
+        }
+
+        return redirect()->route('billing-settings.index')
+            ->with('status', 'Ikon situs disimpan. Jika tab browser belum berubah, muat ulang dengan refresh keras.');
     }
 }

@@ -14,4 +14,7 @@ Route::middleware(['auth', 'verified', 'can:manage-users'])
         Route::put('/login-screen', [BillingSettingController::class, 'updateLoginScreen'])
             ->middleware('throttle:20,1')
             ->name('login-screen');
+        Route::put('/favicon', [BillingSettingController::class, 'updateFavicon'])
+            ->middleware('throttle:10,1')
+            ->name('favicon');
     });

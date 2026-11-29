@@ -48,3 +48,5 @@ yarn-error.log
 *.sqlite
 *.sqlite3
 /storage/app/backups
+
+/public/brand/

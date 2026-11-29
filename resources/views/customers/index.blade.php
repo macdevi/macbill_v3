@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @include('partials.favicon')
     <meta charset="utf-8">
     <meta name="cu-network-status-url" content="{{ route('customers.network.status') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
