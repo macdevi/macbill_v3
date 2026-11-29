@@ -13,14 +13,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard/customer-connections/{router}', [
         DashboardCustomerConnectionController::class,
         '__invoke',
-    ])->middleware(['can:access-billing', 'throttle:90,1'])
+    ])->middleware(['can:access-billing', 'throttle:90,1,dash-status'])
         ->whereNumber('router')
         ->name('dashboard.customer-status');
 
     Route::get('dashboard/customer-details', [
         DashboardCustomerDetailController::class,
         '__invoke',
-    ])->middleware(['can:access-billing', 'throttle:90,1'])
+    ])->middleware(['can:access-billing', 'throttle:90,1,dash-detail'])
         ->name('dashboard.customer-details');
 });
 
