@@ -34,7 +34,7 @@ class CustomerConnectionMonitor
                 return $cached;
             }
 
-            $result = $store->lock($key.':lock', 30)->get(
+            $result = $store->lock($key.':lock', 30)->block(8,
                 function () use ($store, $key, $router) {
                     $cached = $store->get($key);
                     if (self::validSnapshot($cached)) {
