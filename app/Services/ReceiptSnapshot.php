@@ -133,6 +133,46 @@ class ReceiptSnapshot
         ];
     }
 
+    public static function captureInstallation(BillingReceipt $receipt, string $packageName): array
+    {
+        if (DB::connection()->transactionLevel() < 1) {
+            throw new \LogicException(
+                'Snapshot nota harus dibuat dalam transaksi penerimaan.'
+            );
+        }
+
+        if (
+            $receipt->kind !== 'installation'
+            || $receipt->status !== 'active'
+            || $receipt->receipt_snapshot !== null
+        ) {
+            throw new \LogicException(
+                'Snapshot hanya dibuat sekali untuk penerimaan pemasangan aktif baru.'
+            );
+        }
+
+        $values = array_merge(self::baseValues($receipt), [
+            '{paket}' => $packageName !== '' ? $packageName : '-',
+            '{rincian_invoice}' => '-',
+            '{sisa_tagihan}' => '',
+            '{titip_saldo}' => '',
+            '{saldo_titip}' => '',
+        ]);
+
+        return [
+            'version' => 1,
+            'captured_at' => now()->toIso8601String(),
+            'customer_id' => (int) $receipt->customer_id,
+            'kind' => $receipt->kind,
+            'amount' => (int) $receipt->amount,
+            'allocations' => [],
+            'outstanding' => 0,
+            'credit_added' => 0,
+            'credit_balance' => 0,
+            'values' => $values,
+        ];
+    }
+
     public static function legacyValues(BillingReceipt $receipt): array
     {
         $lines = [];

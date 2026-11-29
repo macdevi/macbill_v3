@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BillingReceipt;
 use App\Models\BillingSetting;
 use App\Models\Customer;
 use App\Models\CustomerNetworkAction;
@@ -10,6 +11,7 @@ use App\Models\NetworkRouter;
 use App\Models\Scopes\WilayahScope;
 use App\Models\Wilayah;
 use App\Services\CustomerProvisioning;
+use App\Services\InstallationLedger;
 use App\Services\InvoicePeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,61 @@ class PasangBaruController extends Controller
 {
     private const SENSITIVE = ['pppoe_password', '_token', '_method'];
 
+    public function index(Request $request)
+    {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $q = trim((string) ($filters['q'] ?? ''));
+
+        $provisioned = CustomerNetworkAction::where('kind', 'provision')
+            ->select('customer_id');
+
+        $customers = Customer::withTrashed()
+            ->where(function ($query) use ($provisioned) {
+                $query->whereIn('id', $provisioned)
+                    ->orWhere('service_status', 'pending');
+            })
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+
+                $query->where(function ($inner) use ($like) {
+                    $inner->where('name', 'like', $like)
+                        ->orWhere('pppoe_username', 'like', $like)
+                        ->orWhere('deleted_username', 'like', $like);
+                });
+            })
+            ->with(['router', 'package'])
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $ids = $customers->pluck('id');
+
+        $actions = $ids->isEmpty() ? collect() : CustomerNetworkAction::where('kind', 'provision')
+            ->whereIn('customer_id', $ids)->orderBy('id')->get()
+            ->groupBy('customer_id')->map->last();
+
+        $open = $ids->isEmpty() ? collect() : CustomerNetworkAction::whereIn('open_customer_id', $ids)
+            ->pluck('status', 'open_customer_id');
+
+        $receipts = $ids->isEmpty() ? collect() : BillingReceipt::where('kind', 'installation')
+            ->whereIn('customer_id', $ids)->orderBy('id')->get()
+            ->groupBy('customer_id')->map->last();
+
+        return response()->view('pasang-baru.index', [
+            'customers' => $customers,
+            'actions' => $actions,
+            'open' => $open,
+            'receipts' => $receipts,
+            'q' => $q,
+        ] + $this->formData())->header('Cache-Control', 'private, no-store');
+    }
+
     public function create()
+    {
+        return redirect()->route('pasang-baru.index', ['baru' => 1]);
+    }
+
+    private function formData(): array
     {
         $allowed = WilayahScope::allowedIds();
 
@@ -45,20 +101,10 @@ class PasangBaruController extends Controller
             $p->id => $p->routers->pluck('id')->map(fn ($v) => (int) $v)->values(),
         ])->all();
 
-        $pending = Customer::where('service_status', 'pending')
-            ->with('router')->orderByDesc('id')->get();
-
-        $open = $pending->isEmpty()
-            ? collect()
-            : CustomerNetworkAction::whereIn('open_customer_id', $pending->pluck('id'))
-                ->pluck('status', 'open_customer_id');
-
-        return view('pasang-baru.create', [
+        return [
             'wilayah' => $wilayah,
             'routers' => $routers,
             'packages' => $packages,
-            'pending' => $pending,
-            'open' => $open,
             'defaultInvoiceDay' => BillingSetting::current()->default_invoice_day,
             'today' => InvoicePeriod::today()->format('Y-m-d'),
             'config' => [
@@ -66,11 +112,14 @@ class PasangBaruController extends Controller
                 'routerWilayah' => $routerWilayah,
                 'packageRouters' => $packageRouters,
             ],
-        ]);
+        ];
     }
 
-    public function store(Request $request, CustomerProvisioning $provisioning)
-    {
+    public function store(
+        Request $request,
+        CustomerProvisioning $provisioning,
+        InstallationLedger $installations
+    ) {
         $validator = Validator::make($request->all(), [
             'request_key' => ['required', 'uuid'],
             'name' => ['required', 'string', 'max:150'],
@@ -88,8 +137,15 @@ class PasangBaruController extends Controller
             'tax_enabled' => ['required', 'boolean'],
             'first_billing_mode' => ['required', 'in:prorata,full,skip'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'install_fee' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'install_cost' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'install_cost_note' => ['nullable', 'string', 'max:200'],
+            'install_method' => ['nullable', 'in:cash,transfer'],
+            'install_reference' => ['nullable', 'string', 'max:120'],
         ], [
             'pppoe_username.regex' => 'Username hanya boleh huruf, angka, titik, garis bawah, @, dan tanda hubung.',
+            'install_fee.integer' => 'Biaya pemasangan harus berupa angka rupiah tanpa titik atau koma.',
+            'install_cost.integer' => 'Modal perangkat harus berupa angka rupiah tanpa titik atau koma.',
         ]);
 
         if ($validator->fails()) {
@@ -100,13 +156,24 @@ class PasangBaruController extends Controller
         $data = $validator->validated();
 
         try {
-            $customer = $provisioning->register($data);
+            [$customer, $receipt] = DB::transaction(
+                function () use ($provisioning, $installations, $data, $request) {
+                    $customer = $provisioning->register($data);
+
+                    return [
+                        $customer,
+                        $installations->record($customer, $request->user(), $data),
+                    ];
+                }
+            );
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())
                 ->withInput($request->except(self::SENSITIVE));
         }
 
-        return $this->run($provisioning, $customer, $request, $data['request_key']);
+        $response = $this->run($provisioning, $customer, $request, $data['request_key']);
+
+        return $receipt ? $response->with('nota_receipt', $receipt->id) : $response;
     }
 
     public function activate(
@@ -128,10 +195,10 @@ class PasangBaruController extends Controller
         try {
             $action = $provisioning->activate($customer->id, $request->user(), $key);
         } catch (ValidationException $e) {
-            return redirect()->route('pasang-baru.create')->withErrors($e->errors());
+            return redirect()->route('pasang-baru.index')->withErrors($e->errors());
         }
 
-        $back = redirect()->route('pasang-baru.create');
+        $back = redirect()->route('pasang-baru.index');
 
         return match ($action->status) {
             'succeeded' => $back->with(

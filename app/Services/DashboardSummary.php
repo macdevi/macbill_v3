@@ -116,7 +116,11 @@ class DashboardSummary
             $transactions->push([
                 'id' => $receipt->id,
                 'kind' => 'in',
-                'label' => $receipt->kind === 'deposit' ? 'Titip saldo' : 'Pembayaran',
+                'label' => match ($receipt->kind) {
+                    'deposit' => 'Titip saldo',
+                    'installation' => 'Pasang baru',
+                    default => 'Pembayaran',
+                },
                 'description' => $receipt->customer?->name ?? 'Pelanggan tidak tersedia',
                 'date' => $receipt->paid_on->format('Y-m-d'),
                 'amount' => (int) $receipt->amount,
