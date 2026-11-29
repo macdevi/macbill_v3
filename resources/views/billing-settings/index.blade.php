@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1425">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Pengaturan | Tagihan dan Management Jaringan</title>
 
     @foreach([
