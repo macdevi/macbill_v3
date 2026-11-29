@@ -204,3 +204,18 @@ button.pb-add { font: inherit; font-size: 13px; font-weight: 600; cursor: pointe
     .pb-modal-head { padding: 10px 14px; }
     .pb-modal-body { padding: 2px 14px 18px; }
 }
+
+.pb-cx-row { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 4px; border-top: 1px dashed var(--ui-line); }
+.pb-cx-row small { color: var(--ui-muted); font-size: 12px; }
+.pb-cx-row button { border-color: var(--ui-danger-line) !important; color: var(--ui-danger) !important; }
+.pb-submit.pb-cx-danger { border-color: var(--ui-danger-line); background: var(--ui-danger-bg); color: var(--ui-danger); }
+.pb-submit.pb-cx-danger:hover { background: var(--ui-danger-bg); filter: brightness(1.15); }
+
+#pb-cancel-dialog { width: min(560px, calc(100vw - 20px)); max-height: 92vh; padding: 0; border: 1px solid var(--ui-line-strong); border-radius: 16px; background: var(--ui-surface); color: var(--ui-text); }
+#pb-cancel-dialog[open] { display: flex; flex-direction: column; }
+#pb-cancel-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+#pb-cancel-dialog .pb-modal-body { padding-top: 12px; }
+
+@media (max-width: 640px) {
+    #pb-cancel-dialog { width: calc(100vw - 12px); max-height: 94vh; border-radius: 13px; }
+}

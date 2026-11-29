@@ -25,7 +25,7 @@ class PasangBaruController extends Controller
 {
     private const SENSITIVE = ['pppoe_password', '_token', '_method'];
 
-    public function index(Request $request): Response
+    public function index(Request $request, InstallationCancellationService $cancellations): Response
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $q = trim((string) ($filters['q'] ?? ''));
@@ -65,11 +65,20 @@ class PasangBaruController extends Controller
             ->whereIn('customer_id', $ids)->orderBy('id')->get()
             ->groupBy('customer_id')->map->last();
 
+        $cancelable = [];
+
+        foreach ($customers as $listed) {
+            if (! $listed->trashed()) {
+                $cancelable[$listed->id] = $cancellations->inspect($listed);
+            }
+        }
+
         return response()->view('pasang-baru.index', [
             'customers' => $customers,
             'actions' => $actions,
             'open' => $open,
             'receipts' => $receipts,
+            'cancelable' => $cancelable,
             'q' => $q,
         ] + $this->formData())->header('Cache-Control', 'private, no-store');
     }

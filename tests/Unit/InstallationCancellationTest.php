@@ -217,3 +217,37 @@ test('angka melebihi nota atau modal dan username salah ditolak', function () {
 
     expect(InstallationCancellation::count())->toBe(0);
 });
+
+test('halaman riwayat menampilkan tombol batalkan untuk pelanggan yang memenuhi syarat', function () {
+    $customer = cancelTestScenario($this, $this->cancelUser);
+
+    $this->actingAs($this->cancelUser)
+        ->get(route('pasang-baru.index'))
+        ->assertOk()
+        ->assertSee('data-pb-cancel-open', false)
+        ->assertSee(route('pasang-baru.cancel', $customer), false);
+});
+
+test('pembatalan lewat HTTP mengalihkan dengan pesan sukses', function () {
+    $customer = cancelTestScenario($this, $this->cancelUser);
+
+    $this->actingAs($this->cancelUser)
+        ->post(route('pasang-baru.cancel', $customer), cancelTestPayload($customer))
+        ->assertRedirect(route('pasang-baru.index'))
+        ->assertSessionHas('status');
+
+    expect(Customer::withTrashed()->find($customer->id)->trashed())->toBeTrue()
+        ->and(InstallationCancellation::count())->toBe(1);
+});
+
+test('pembatalan lewat HTTP dengan username salah ditolak', function () {
+    $customer = cancelTestScenario($this, $this->cancelUser);
+
+    $this->actingAs($this->cancelUser)
+        ->post(route('pasang-baru.cancel', $customer), cancelTestPayload($customer, [
+            'confirm_username' => 'salah',
+        ]))
+        ->assertSessionHasErrors('cancel');
+
+    expect(Customer::withTrashed()->find($customer->id)->trashed())->toBeFalse();
+});

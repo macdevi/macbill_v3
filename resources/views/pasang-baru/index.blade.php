@@ -68,6 +68,38 @@
         </div>
     </dialog>
 
+    <dialog id="pb-cancel-dialog" aria-labelledby="pb-cx-title">
+        <div class="pb-modal-head">
+            <h2 id="pb-cx-title">Batalkan pemasangan</h2>
+            <button type="button" class="pb-x" aria-label="Tutup" data-pb-cancel-close>&times;</button>
+        </div>
+        <form method="POST" id="pb-cancel-form" class="pb-modal-body" autocomplete="off">
+            @csrf
+            <input type="hidden" name="request_key" value="">
+            <p class="pb-hint" id="pb-cancel-intro"></p>
+            <div class="pb-grid">
+                <label>Uang dikembalikan ke pelanggan (Rp)
+                    <input type="number" name="refund_amount" min="0" step="1" inputmode="numeric" required>
+                </label>
+                <label>Nilai perangkat yang kembali (Rp)
+                    <input type="number" name="device_value" min="0" step="1" inputmode="numeric" required>
+                </label>
+                <label class="pb-wide">Alasan pembatalan
+                    <textarea name="reason" rows="2" minlength="5" maxlength="1000" required></textarea>
+                </label>
+                <label class="pb-wide">Ketik username "<span id="pb-cancel-user"></span>" untuk konfirmasi
+                    <input type="text" name="confirm_username" maxlength="100" autocomplete="off" required>
+                </label>
+            </div>
+            <p class="pb-profit" id="pb-cancel-preview" aria-live="polite"></p>
+            <p class="pb-hint" id="pb-cancel-note"></p>
+            <div class="pb-form-actions">
+                <button type="button" class="pb-cancel" data-pb-cancel-close>Tutup</button>
+                <button type="submit" class="pb-submit pb-cx-danger">Batalkan pemasangan</button>
+            </div>
+        </form>
+    </dialog>
+
     <section class="pb-card">
         <form method="GET" action="{{ route('pasang-baru.index') }}" class="pb-search">
             <input type="search" name="q" value="{{ $q }}" maxlength="100" placeholder="Cari nama atau username">
@@ -150,6 +182,20 @@
                                     <button type="submit">Batalkan</button>
                                 </form>
                             @endif
+                        @endif
+                        @php($cancelInfo = $cancelable[$c->id] ?? null)
+                        @if($cancelInfo && $cancelInfo['eligible'] && ! $open->has($c->id))
+                            <div class="pb-cx-row">
+                                <button type="button" data-pb-cancel-open
+                                    data-action="{{ route('pasang-baru.cancel', $c) }}"
+                                    data-name="{{ $c->name }}"
+                                    data-username="{{ $c->pppoe_username }}"
+                                    data-fee="{{ (int) ($cancelInfo['receipt']['amount'] ?? 0) }}"
+                                    data-cost="{{ (int) ($cancelInfo['expense']['amount'] ?? 0) }}"
+                                    data-days="{{ $cancelInfo['days_left'] }}"
+                                    data-router="{{ $cancelInfo['router'] ? '1' : '0' }}">Batalkan pemasangan</button>
+                                <small>Sisa {{ $cancelInfo['days_left'] }} hari untuk pembatalan.</small>
+                            </div>
                         @endif
                     </li>
                 @endforeach
@@ -284,6 +330,100 @@
         dlg.showModal();
         dirty = form.querySelector('[name=name]').value !== '';
     }
+})();
+</script>
+
+<script>
+(function () {
+    var dlg = document.getElementById('pb-cancel-dialog');
+    if (!dlg) return;
+
+    var form = document.getElementById('pb-cancel-form');
+    var refund = form.querySelector('[name=refund_amount]');
+    var device = form.querySelector('[name=device_value]');
+    var submit = form.querySelector('[type=submit]');
+    var preview = document.getElementById('pb-cancel-preview');
+    var fee = 0;
+    var cost = 0;
+    var name = '';
+
+    function rupiah(n) {
+        return (n < 0 ? '-Rp' : 'Rp') + Math.abs(Math.round(n)).toLocaleString('id-ID');
+    }
+
+    function uuid() {
+        if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+            var r = Math.random() * 16 | 0;
+            return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+        });
+    }
+
+    function update() {
+        var out = parseInt(refund.value || '0', 10) || 0;
+        var back = parseInt(device.value || '0', 10) || 0;
+        var net = back - out;
+        var total = (fee - cost) + net;
+
+        preview.classList.remove('pb-gain', 'pb-loss');
+
+        if (out > fee || back > cost) {
+            preview.textContent = 'Angka melebihi nilai nota (' + rupiah(fee) + ') atau modal (' + rupiah(cost) + ').';
+            preview.classList.add('pb-loss');
+            submit.disabled = true;
+            return;
+        }
+
+        submit.disabled = false;
+        preview.textContent = 'Entri pembatalan: pemasukan ' + rupiah(back) + ', pengeluaran ' + rupiah(out)
+            + ' (selisih kas ' + rupiah(net) + '). Total pemasangan ini setelah batal: ' + rupiah(total) + '.';
+        preview.classList.add(total < 0 ? 'pb-loss' : 'pb-gain');
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pb-cancel-open]'), function (b) {
+        b.addEventListener('click', function () {
+            fee = parseInt(b.dataset.fee, 10) || 0;
+            cost = parseInt(b.dataset.cost, 10) || 0;
+            name = b.dataset.name;
+
+            form.reset();
+            form.action = b.dataset.action;
+            form.querySelector('[name=request_key]').value = uuid();
+
+            refund.max = fee;
+            refund.value = fee;
+            refund.readOnly = fee === 0;
+            device.max = cost;
+            device.value = cost;
+            device.readOnly = cost === 0;
+
+            document.getElementById('pb-cancel-user').textContent = b.dataset.username;
+            document.getElementById('pb-cancel-intro').textContent = 'Pelanggan ' + name
+                + ': biaya pemasangan ' + rupiah(fee) + ', modal perangkat ' + rupiah(cost)
+                + '. Sisa ' + b.dataset.days + ' hari untuk pembatalan.';
+            document.getElementById('pb-cancel-note').textContent = b.dataset.router === '1'
+                ? 'Akun PPPoE akan dihapus dari router, lalu pelanggan dihapus dari billing. Catatan nota dan pengeluaran asli tetap tersimpan.'
+                : 'Akun PPPoE belum dibuat di router, jadi router tidak diubah. Pelanggan dihapus dari billing. Catatan nota dan pengeluaran asli tetap tersimpan.';
+
+            update();
+            dlg.showModal();
+        });
+    });
+
+    refund.addEventListener('input', update);
+    device.addEventListener('input', update);
+
+    Array.prototype.forEach.call(dlg.querySelectorAll('[data-pb-cancel-close]'), function (b) {
+        b.addEventListener('click', function () { dlg.close(); });
+    });
+
+    form.addEventListener('submit', function (e) {
+        if (!window.confirm('Batalkan pemasangan "' + name + '"? Pelanggan akan dihapus dan tidak dapat dipulihkan dari layar ini.')) {
+            e.preventDefault();
+            return;
+        }
+        submit.disabled = true;
+    });
 })();
 </script>
 

@@ -215,6 +215,21 @@
                             pada {{ $monthLabel }} · sisa saat ini
                         </p>
                     </article>
+
+                    @php $x = $summary['cancellations']; @endphp
+                    @if($x['refund'] > 0 || $x['device'] > 0)
+                        <article class="dd-card dd-finance-metric dd-finance-cancel">
+                            <span class="dd-eyebrow">Pembatalan Pasang Baru</span>
+                            <strong class="dd-finance-value">
+                                {{ $money($x['device'] - $x['refund']) }}
+                            </strong>
+                            <p class="dd-note">
+                                Pengembalian {{ $money($x['refund']) }}
+                                · perangkat kembali {{ $money($x['device']) }}
+                                · {{ $monthLabel }}
+                            </p>
+                        </article>
+                    @endif
                 </div>
 
             </div>
