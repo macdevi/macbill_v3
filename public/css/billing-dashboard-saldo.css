@@ -1,0 +1,52 @@
+.dd-transactions .dd-row-end.dd-tx-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 132px;
+    text-align: right;
+}
+.dd-transactions .dd-row-end.dd-tx-end strong {
+    font-size: 15px;
+    letter-spacing: -.2px;
+    font-variant-numeric: tabular-nums;
+}
+.dd-tx-balance {
+    display: inline-block;
+    padding: 2px 9px;
+    border: 1px solid var(--ui-line);
+    border-radius: 999px;
+    background: var(--ui-surface-soft);
+    color: var(--ui-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.dd-tx-balance-neg {
+    border-color: var(--ui-danger-line);
+    background: var(--ui-danger-bg);
+    color: var(--ui-danger);
+}
+.dd-tx-type {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .3px;
+}
+.dd-tx-type-in {
+    border-color: var(--ui-success-line);
+    background: var(--ui-success-bg);
+    color: var(--ui-success);
+}
+.dd-tx-type-out {
+    border-color: var(--ui-danger-line);
+    background: var(--ui-danger-bg);
+    color: var(--ui-danger);
+}
+@media (max-width: 640px) {
+    .dd-transactions .dd-row-end.dd-tx-end { min-width: 0; }
+}

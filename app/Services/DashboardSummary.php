@@ -121,6 +121,7 @@ class DashboardSummary
             $transactions->push([
                 'id' => $receipt->id,
                 'kind' => 'in',
+                'at' => $receipt->created_at ? $receipt->created_at->getTimestamp() : 0,
                 'label' => match ($receipt->kind) {
                     'deposit' => 'Titip saldo',
                     'installation' => 'Pasang baru',
@@ -139,6 +140,7 @@ class DashboardSummary
             $transactions->push([
                 'id' => $expense->id,
                 'kind' => 'out',
+                'at' => $expense->created_at ? $expense->created_at->getTimestamp() : 0,
                 'label' => $expense->category_label,
                 'description' => $expense->description,
                 'date' => $expense->spent_on->format('Y-m-d'),
@@ -149,9 +151,20 @@ class DashboardSummary
 
         $transactions = $transactions->sort(function ($a, $b) {
             return strcmp($b['date'], $a['date'])
+                ?: ($b['at'] <=> $a['at'])
                 ?: ($b['id'] <=> $a['id'])
                 ?: strcmp($a['kind'], $b['kind']);
         })->take(8)->values();
+
+        // Saldo berjalan: dihitung mundur dari saldo akhir periode.
+        $running = $finance['cash_difference'];
+        $transactions = $transactions->map(function (array $row) use (&$running) {
+            $row['balance_after'] = $running;
+            $running -= $row['kind'] === 'in' ? $row['amount'] : -$row['amount'];
+            unset($row['at']);
+
+            return $row;
+        });
 
         return [
             'finance' => $finance,

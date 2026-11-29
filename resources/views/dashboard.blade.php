@@ -19,6 +19,7 @@
         'billing-dashboard-v2',
         'billing-dashboard-finance',
         'billing-dashboard-merged',
+        'billing-dashboard-saldo',
     ] as $file)
         @if(is_file(public_path('css/'.$file.'.css')))
             <link rel="stylesheet" href="{{ asset('css/'.$file.'.css') }}?v={{ filemtime(public_path('css/'.$file.'.css')) }}">
@@ -238,7 +239,7 @@
         <section class="dd-card dd-panel dd-transactions" aria-labelledby="dd-transactions-title">
             <div class="dd-section-head">
                 <h2 id="dd-transactions-title">Transaksi terbaru pada periode</h2>
-                <span>{{ $monthLabel }} · menurut tanggal transaksi</span>
+                <span>{{ $monthLabel }} · menurut tanggal transaksi · saldo berjalan bulan ini</span>
             </div>
 
             @forelse($summary['transactions'] as $transaction)
@@ -246,15 +247,17 @@
                     <div>
                         <p>{{ $transaction['description'] }}</p>
                         <small>
+                            <span class="dd-tx-type {{ $transaction['kind'] === 'in' ? 'dd-tx-type-in' : 'dd-tx-type-out' }}">{{ $transaction['kind'] === 'in' ? 'Kas masuk' : 'Pengeluaran' }}</span>
                             {{ \Carbon\CarbonImmutable::parse($transaction['date'])->format('d/m/Y') }}
                             · {{ $transaction['label'] }} · {{ $transaction['method'] }}
                         </small>
                     </div>
-                    <div class="dd-row-end">
+                    <div class="dd-row-end dd-tx-end">
                         <strong class="{{ $transaction['kind'] === 'in' ? 'dd-in' : 'dd-out' }}">
                             {{ $transaction['kind'] === 'in' ? '+' : '−' }}{{ $money($transaction['amount']) }}
                         </strong>
-                        <small>{{ $transaction['kind'] === 'in' ? 'Kas masuk' : 'Pengeluaran' }}</small>
+                        <small class="dd-tx-balance {{ $transaction['balance_after'] < 0 ? 'dd-tx-balance-neg' : '' }}"
+                            title="Saldo bulan ini setelah transaksi ini">Saldo {{ $money($transaction['balance_after']) }}</small>
                     </div>
                 </div>
             @empty
