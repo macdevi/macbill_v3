@@ -266,6 +266,38 @@
             </p>
         </form>
 
+        <form method="POST" action="{{ route('business-profile.update') }}">
+            @csrf
+            @method('PUT')
+
+            <details class="settings-section settings-menu" {{ $errors->has('business_name') ? 'open' : '' }} aria-labelledby="profile-heading">
+                <summary class="settings-menu-summary">
+                    <div class="settings-section-heading">
+                    <span class="settings-number" aria-hidden="true">07</span>
+                    <div>
+                        <h2 id="profile-heading">Profil usaha</h2>
+                        <p>Nama usaha sebagai identitas bisnis di aplikasi.</p>
+                    </div>
+                    </div>
+                </summary>
+                <div class="settings-menu-body">
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="business-name">Nama usaha</label>
+                    <input id="business-name" type="text" name="business_name"
+                        value="{{ old('business_name', $settings->business_name) }}"
+                        maxlength="100" required>
+                    <p class="settings-help">Maksimal 100 karakter. Gunakan nama usaha yang ingin ditampilkan.</p>
+                </div>
+
+                <div class="settings-save-row">
+                    <p>Nama ini dipakai di dashboard dan halaman login.</p>
+                    <button class="settings-save" type="submit">Simpan profil usaha</button>
+                </div>
+            </div>
+            </details>
+        </form>
+
         @php($loginForm = \App\Services\LoginScreen::raw($settings->getAttribute('login_screen')))
         <form method="POST" action="{{ route('billing-settings.login-screen') }}" id="login-screen-form"
             data-name="{{ $settings->business_name }}"
@@ -276,7 +308,7 @@
             <details class="settings-section settings-menu" {{ $errors->hasAny(['login_command', 'login_title', 'login_tagline', 'login_modules', 'login_spinner', 'login_message', 'login_splash', 'login_rain', 'login_accent']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
-                    <span class="settings-number" aria-hidden="true">07</span>
+                    <span class="settings-number" aria-hidden="true">08</span>
                     <div>
                         <h2 id="login-screen-heading">Tampilan login</h2>
                         <p>Teks layar pembuka dan terminal pada halaman masuk.</p>
@@ -290,7 +322,7 @@
                     @foreach(\App\Services\LoginScreen::PLACEHOLDERS as $marker)
                         <code>{{ $marker }}</code>
                     @endforeach
-                    . Nama usaha diubah di <a href="{{ route('business-profile.edit') }}">Profil Usaha</a>.
+                    . Nama usaha diubah di <strong>Profil usaha</strong> di bagian atasnya.
                 </p>
 
                 <div class="settings-field" style="margin-top:18px">
@@ -401,7 +433,7 @@
         <details class="settings-section settings-menu settings-danger" {{ $errors->hasAny(['confirmation', 'password']) ? 'open' : '' }} aria-labelledby="reset-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
-                <span class="settings-number" aria-hidden="true">08</span>
+                <span class="settings-number" aria-hidden="true">09</span>
                 <div>
                     <h2 id="reset-heading">Reset data billing</h2>
                     <p>Kosongkan router, paket, pelanggan, tagihan, pembayaran, dan pengeluaran. Pengguna, wilayah, dan pengaturan di atas tidak diubah.</p>
