@@ -22,6 +22,55 @@ class PasangBaruController extends Controller
 {
     private const SENSITIVE = ['pppoe_password', '_token', '_method'];
 
+    public function index(Request $request)
+    {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $q = trim((string) ($filters['q'] ?? ''));
+
+        $provisioned = CustomerNetworkAction::where('kind', 'provision')
+            ->select('customer_id');
+
+        $customers = Customer::withTrashed()
+            ->where(function ($query) use ($provisioned) {
+                $query->whereIn('id', $provisioned)
+                    ->orWhere('service_status', 'pending');
+            })
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+
+                $query->where(function ($inner) use ($like) {
+                    $inner->where('name', 'like', $like)
+                        ->orWhere('pppoe_username', 'like', $like)
+                        ->orWhere('deleted_username', 'like', $like);
+                });
+            })
+            ->with(['router', 'package'])
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $ids = $customers->pluck('id');
+
+        $actions = $ids->isEmpty() ? collect() : CustomerNetworkAction::where('kind', 'provision')
+            ->whereIn('customer_id', $ids)->orderBy('id')->get()
+            ->groupBy('customer_id')->map->last();
+
+        $open = $ids->isEmpty() ? collect() : CustomerNetworkAction::whereIn('open_customer_id', $ids)
+            ->pluck('status', 'open_customer_id');
+
+        $receipts = $ids->isEmpty() ? collect() : BillingReceipt::where('kind', 'installation')
+            ->whereIn('customer_id', $ids)->orderBy('id')->get()
+            ->groupBy('customer_id')->map->last();
+
+        return response()->view('pasang-baru.index', [
+            'customers' => $customers,
+            'actions' => $actions,
+            'open' => $open,
+            'receipts' => $receipts,
+            'q' => $q,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function create()
     {
         $allowed = WilayahScope::allowedIds();
@@ -47,26 +96,10 @@ class PasangBaruController extends Controller
             $p->id => $p->routers->pluck('id')->map(fn ($v) => (int) $v)->values(),
         ])->all();
 
-        $pending = Customer::where('service_status', 'pending')
-            ->with('router')->orderByDesc('id')->get();
-
-        $open = $pending->isEmpty()
-            ? collect()
-            : CustomerNetworkAction::whereIn('open_customer_id', $pending->pluck('id'))
-                ->pluck('status', 'open_customer_id');
-
-        $installReceipts = BillingReceipt::where('kind', 'installation')
-            ->where('status', 'active')
-            ->whereIn('customer_id', $pending->pluck('id'))
-            ->get()->keyBy('customer_id');
-
         return view('pasang-baru.create', [
-            'installReceipts' => $installReceipts,
             'wilayah' => $wilayah,
             'routers' => $routers,
             'packages' => $packages,
-            'pending' => $pending,
-            'open' => $open,
             'defaultInvoiceDay' => BillingSetting::current()->default_invoice_day,
             'today' => InvoicePeriod::today()->format('Y-m-d'),
             'config' => [
@@ -157,10 +190,10 @@ class PasangBaruController extends Controller
         try {
             $action = $provisioning->activate($customer->id, $request->user(), $key);
         } catch (ValidationException $e) {
-            return redirect()->route('pasang-baru.create')->withErrors($e->errors());
+            return redirect()->route('pasang-baru.index')->withErrors($e->errors());
         }
 
-        $back = redirect()->route('pasang-baru.create');
+        $back = redirect()->route('pasang-baru.index');
 
         return match ($action->status) {
             'succeeded' => $back->with(

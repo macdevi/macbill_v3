@@ -160,3 +160,24 @@ body {
 .pb-nota-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .pb-nota-actions button,
 .pb-nota-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ui-line-strong); border-radius: 10px; background: var(--ui-surface-soft); color: var(--ui-text); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+
+.pb-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.pb-add { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border: 1px solid var(--ui-primary-line); border-radius: 10px; background: var(--ui-primary); color: var(--ui-on-primary); font-size: 13px; font-weight: 600; text-decoration: none; }
+.pb-add:hover { background: var(--ui-primary-hover); }
+.pb-back { display: inline-block; margin-bottom: 14px; color: var(--ui-muted); font-size: 13px; text-decoration: none; }
+.pb-back:hover { color: var(--ui-text); }
+
+.pb-search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.pb-search input { flex: 1 1 220px; width: auto; }
+.pb-search button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--ui-line-strong); border-radius: 10px; background: var(--ui-surface-soft); color: var(--ui-text); font: inherit; font-size: 13px; cursor: pointer; }
+.pb-search a { align-self: center; color: var(--ui-muted); font-size: 13px; }
+
+.pb-pending .pb-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pb-pending .pb-badge { display: inline-block; margin: 0; padding: 3px 10px; border: 1px solid var(--ui-line); border-radius: 999px; font-size: 11px; }
+.pb-pending .pb-fee { display: inline-block; margin: 0; color: var(--ui-text); font-size: 12px; }
+.pb-badge-ok { border-color: var(--ui-success-line); background: var(--ui-success-bg); color: var(--ui-success); }
+.pb-badge-warn { border-color: var(--ui-warning-line, #d97706); background: var(--ui-warning-bg, rgba(217, 119, 6, .14)); color: var(--ui-warning, inherit); }
+.pb-badge-muted { color: var(--ui-muted); }
+
+.pb-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; color: var(--ui-muted); }
+.pb-pager a { color: var(--ui-text); }

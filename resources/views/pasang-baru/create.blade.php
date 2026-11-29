@@ -18,34 +18,18 @@
 @include('partials.billing-page-header', ['headerTitle' => 'Pasang Baru'])
 
 <main class="pb-page">
+    <a class="pb-back" href="{{ route('pasang-baru.index') }}">&larr; Riwayat pemasangan</a>
+
     <div class="pb-heading">
         <span class="pb-eyebrow">PELANGGAN BARU</span>
         <h1 class="pb-sr">Pasang Baru</h1>
         <p>Daftarkan pelanggan baru. Akun PPPoE dibuat di MikroTik saat disimpan.</p>
     </div>
 
-    @if(session('status'))
-        <div class="pb-alert pb-ok" role="status">{{ session('status') }}</div>
-    @endif
-    @if(session('warning'))
-        <div class="pb-alert pb-warn" role="alert">{{ session('warning') }}</div>
-    @endif
     @if($errors->any())
         <div class="pb-alert pb-error" role="alert">
             <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </div>
-    @endif
-
-    @if(session('nota_receipt'))
-        <dialog id="pb-nota" data-url="{{ route('payments.nota', session('nota_receipt')) }}">
-            <h2>Nota pemasangan</h2>
-            <pre id="pb-nota-text">Memuat nota...</pre>
-            <div class="pb-nota-actions">
-                <button type="button" id="pb-nota-copy">Salin</button>
-                <a id="pb-nota-wa" href="#" target="_blank" rel="noopener" hidden>Kirim WhatsApp</a>
-                <button type="button" id="pb-nota-close">Tutup</button>
-            </div>
-        </dialog>
     @endif
 
     <form method="POST" action="{{ route('pasang-baru.store') }}" id="pb-form" class="pb-card" autocomplete="off">
@@ -181,49 +165,6 @@
 
         <button type="submit" class="pb-submit" id="pb-submit">Simpan dan buat akun di router</button>
     </form>
-
-    @if($pending->isNotEmpty())
-        <section class="pb-card">
-            <h2>Menunggu aktivasi</h2>
-            <ul class="pb-pending">
-                @foreach($pending as $c)
-                    <li>
-                        <div>
-                            <strong>{{ $c->name }}</strong>
-                            <span>{{ $c->pppoe_username }} &middot; {{ $c->router?->name ?? $c->router?->host }}</span>
-                        </div>
-                        @if($open->has($c->id))
-                            <em>Perlu diperiksa manual ({{ $open[$c->id] }})</em>
-                        @else
-                            @if($installReceipts->has($c->id))
-                                <form method="POST" action="{{ route('payments.void', $installReceipts[$c->id]) }}" data-pb-void>
-                                    @csrf
-                                    <input type="hidden" name="reason" value="">
-                                    <input type="hidden" name="confirmed" value="1">
-                                    <button type="submit">Batalkan penerimaan Rp{{ number_format($installReceipts[$c->id]->amount, 0, ',', '.') }}</button>
-                                </form>
-                            @endif
-
-                            <form method="POST" action="{{ route('pasang-baru.activate', $c) }}"
-                                data-pb-retry data-name="{{ $c->pppoe_username }}">
-                                @csrf
-                                <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                <button type="submit">Coba aktifkan lagi</button>
-                            </form>
-                            <form method="POST" action="{{ route('customers.destroy', $c) }}"
-                                data-pb-cancel data-name="{{ $c->name }}">
-                                @csrf
-                                @method('DELETE')
-                                <input type="hidden" name="mode" value="billing">
-                                <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                <button type="submit">Batalkan</button>
-                            </form>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
 </main>
 
 @include('partials.billing-launcher')
@@ -297,33 +238,6 @@
     cost.addEventListener('input', syncProfit);
     syncProfit();
 
-    var nota = document.getElementById('pb-nota');
-    if (nota) {
-        var notaText = document.getElementById('pb-nota-text');
-        var notaWa = document.getElementById('pb-nota-wa');
-        fetch(nota.dataset.url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
-            .then(function (r) { if (!r.ok) throw new Error('gagal'); return r.json(); })
-            .then(function (d) {
-                notaText.textContent = d.text;
-                if (d.url) { notaWa.href = d.url; notaWa.hidden = false; }
-            })
-            .catch(function () { notaText.textContent = 'Nota tidak dapat dimuat. Periksa riwayat penerimaan pelanggan.'; });
-        document.getElementById('pb-nota-copy').addEventListener('click', function () {
-            if (navigator.clipboard) navigator.clipboard.writeText(notaText.textContent);
-        });
-        document.getElementById('pb-nota-close').addEventListener('click', function () { nota.close(); });
-        nota.showModal();
-    }
-
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pb-void]'), function (f) {
-        f.addEventListener('submit', function (e) {
-            var reason = window.prompt('Alasan pembatalan penerimaan (minimal 5 karakter):', '');
-            if (!reason || reason.trim().length < 5) { e.preventDefault(); return; }
-            f.querySelector('[name=reason]').value = reason.trim();
-            f.querySelector('button').disabled = true;
-        });
-    });
-
     var form = document.getElementById('pb-form');
     var submit = document.getElementById('pb-submit');
     form.addEventListener('submit', function (e) {
@@ -339,26 +253,6 @@
         }
         submit.disabled = true;
         submit.textContent = 'Memproses...';
-    });
-
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pb-cancel]'), function (f) {
-        f.addEventListener('submit', function (e) {
-            if (!window.confirm('Batalkan dan hapus pelanggan "' + f.dataset.name + '" dari billing? Akun router tidak diubah.')) {
-                e.preventDefault();
-                return;
-            }
-            f.querySelector('button').disabled = true;
-        });
-    });
-
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pb-retry]'), function (f) {
-        f.addEventListener('submit', function (e) {
-            if (!window.confirm('Buat akun PPPoE "' + f.dataset.name + '" di router sekarang?')) {
-                e.preventDefault();
-                return;
-            }
-            f.querySelector('button').disabled = true;
-        });
     });
 })();
 </script>
