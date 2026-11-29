@@ -24,6 +24,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('dashboard.customer-details');
 });
 
+require __DIR__.'/lock.php';
+
 require __DIR__.'/settings.php';
 
 require __DIR__.'/routers.php';
