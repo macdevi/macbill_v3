@@ -9,9 +9,7 @@ class BusinessProfileController extends Controller
 {
     public function edit()
     {
-        return response()->view('business-profile.edit', [
-            'settings' => BillingSetting::current(),
-        ])->header('Cache-Control', 'private, no-store');
+        return redirect()->route('billing-settings.index');
     }
 
     public function update(Request $request)
@@ -34,7 +32,7 @@ class BusinessProfileController extends Controller
         $settings->business_name = $data['business_name'];
         $settings->save();
 
-        return redirect()->route('business-profile.edit')
+        return redirect()->route('billing-settings.index')
             ->with('status', 'Nama usaha berhasil disimpan.');
     }
 }

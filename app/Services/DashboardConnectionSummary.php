@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\NetworkRouter;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardConnectionSummary
 {
@@ -36,13 +38,23 @@ class DashboardConnectionSummary
                 continue;
             }
 
-            $routers[] = [
-                'id' => (int) $group->network_router_id,
-                'total' => $count,
-            ];
         }
 
-        usort($routers, fn ($a, $b) => $a['id'] <=> $b['id']);
+        // Pelanggan terisolir dihitung di kategori Isolir saja.
+        $routers = $this->withoutIsolated(Customer::query())
+            ->where('service_type', 'pppoe')
+            ->whereNotNull('network_router_id')
+            ->select('network_router_id')
+            ->selectRaw('COUNT(*) as aggregate_count')
+            ->groupBy('network_router_id')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => (int) $row->network_router_id,
+                'total' => (int) $row->aggregate_count,
+            ])
+            ->sortBy('id')
+            ->values()
+            ->all();
 
         return compact('total', 'unsupported', 'unassigned', 'routers');
     }
@@ -51,9 +63,10 @@ class DashboardConnectionSummary
         NetworkRouter $router,
         CustomerConnectionMonitor $monitor
     ): array {
-        $customers = Customer::where('network_router_id', $router->id)
-            ->where('service_type', 'pppoe')
-            ->get(['id', 'name', 'pppoe_username']);
+        $customers = $this->withoutIsolated(
+            Customer::where('network_router_id', $router->id)
+                ->where('service_type', 'pppoe')
+        )->get(['id', 'name', 'pppoe_username']);
 
         $snapshot = [
             'available' => false,
@@ -100,5 +113,26 @@ class DashboardConnectionSummary
             'available' => (bool) $snapshot['available'],
             'checked_at' => $snapshot['checked_at'],
         ];
+    }
+
+    // Definisi sama dengan popup Isolir: ada jeda billing dan tidak sedang diproses.
+    private function withoutIsolated($query)
+    {
+        if (
+            ! Schema::hasTable('customer_network_actions')
+            || ! Schema::hasTable('customer_billing_pauses')
+        ) {
+            return $query;
+        }
+
+        $pending = DB::table('customer_network_actions')
+            ->whereNotNull('open_customer_id')->select('open_customer_id');
+
+        $isolated = DB::table('customer_billing_pauses')
+            ->whereNotNull('open_customer_id')
+            ->whereNotIn('open_customer_id', $pending)
+            ->select('open_customer_id');
+
+        return $query->whereNotIn('id', $isolated);
     }
 }

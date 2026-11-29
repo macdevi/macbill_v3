@@ -71,6 +71,19 @@
         return [...routers.values()];
     }
 
+    const seen = new Map();
+
+    function keep(id, next) {
+        const prev = states.get(id);
+        if (next.state === 'online' || next.state === 'offline') seen.set(id, Date.now());
+        if (
+            next.state === 'unknown' && prev &&
+            ['online', 'offline'].includes(prev.state) &&
+            Date.now() - (seen.get(id) || 0) < 120000
+        ) return;
+        states.set(id, next);
+    }
+
     async function fetchGroup(ids) {
         const controller = new AbortController();
         controllers.add(controller);
@@ -111,13 +124,10 @@
 
             if (received.size !== ids.length) throw new Error('Incomplete response');
 
-            for (const id of ids) states.set(id, received.get(id));
+            for (const id of ids) keep(id, received.get(id));
         } catch (error) {
             if (!document.hidden) {
-                ids.forEach(id => states.set(id, {
-                    state: 'unknown',
-                    checked_at: null
-                }));
+                ids.forEach(id => keep(id, { state: 'unknown', checked_at: null }));
             }
         } finally {
             clearTimeout(timeout);

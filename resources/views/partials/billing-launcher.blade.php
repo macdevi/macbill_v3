@@ -77,13 +77,6 @@
             'gate' => 'manage-users',
             'icon' => 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
         ],
-        [
-            'label' => 'Pengaturan Umum',
-            'route' => 'business-profile.edit',
-            'match' => 'business-profile.*',
-            'gate' => 'manage-users',
-            'icon' => 'M3 21h18 M5 21V7l8-4v18 M19 21V11l-6-4 M9 9v.01 M9 12v.01 M9 15v.01 M9 18v.01',
-        ],
     ];
 @endphp
 
@@ -99,7 +92,6 @@
         'Router MikroTik' => '#fb923c',
         'Pengguna' => '#e879f9',
         'Pengaturan' => '#94a3b8',
-        'Pengaturan Umum' => '#818cf8',
         'Wilayah' => '#2dd4bf',
     ];
     $launcherItems = array_map(

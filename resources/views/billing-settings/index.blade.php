@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    @include('partials.favicon')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1425">
@@ -266,6 +267,93 @@
             </p>
         </form>
 
+        <form method="POST" action="{{ route('business-profile.update') }}">
+            @csrf
+            @method('PUT')
+
+            <details class="settings-section settings-menu" {{ $errors->has('business_name') ? 'open' : '' }} aria-labelledby="profile-heading">
+                <summary class="settings-menu-summary">
+                    <div class="settings-section-heading">
+                    <span class="settings-number" aria-hidden="true">07</span>
+                    <div>
+                        <h2 id="profile-heading">Profil usaha</h2>
+                        <p>Nama usaha sebagai identitas bisnis di aplikasi.</p>
+                    </div>
+                    </div>
+                </summary>
+                <div class="settings-menu-body">
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="business-name">Nama usaha</label>
+                    <input id="business-name" type="text" name="business_name"
+                        value="{{ old('business_name', $settings->business_name) }}"
+                        maxlength="100" required>
+                    <p class="settings-help">Maksimal 100 karakter. Gunakan nama usaha yang ingin ditampilkan.</p>
+                </div>
+
+                <div class="settings-save-row">
+                    <p>Nama ini dipakai di dashboard dan halaman login.</p>
+                    <button class="settings-save" type="submit">Simpan profil usaha</button>
+                </div>
+            </div>
+            </details>
+        </form>
+
+        <form method="POST" action="{{ route('billing-settings.favicon') }}" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+
+            @php
+                $hasCustomFavicon = \App\Services\FaviconMaker::exists();
+                $faviconPreview = $hasCustomFavicon
+                    ? '/brand/favicon-32.png?v='.filemtime(public_path('brand/favicon-32.png'))
+                    : '/favicon.ico';
+            @endphp
+
+            <details class="settings-section settings-menu" {{ $errors->has('favicon') ? 'open' : '' }} aria-labelledby="favicon-heading">
+                <summary class="settings-menu-summary">
+                    <div class="settings-section-heading">
+                    <span class="settings-number" aria-hidden="true">08</span>
+                    <div>
+                        <h2 id="favicon-heading">Ikon situs (favicon)</h2>
+                        <p>Gambar kecil di tab browser dan layar utama ponsel.</p>
+                    </div>
+                    </div>
+                </summary>
+                <div class="settings-menu-body">
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label>Sedang dipakai</label>
+                    <p style="display:flex;align-items:center;gap:10px;margin:0">
+                        <img src="{{ $faviconPreview }}" width="32" height="32" alt="" style="border-radius:6px">
+                        <span class="settings-help" style="margin:0">{{ $hasCustomFavicon ? 'Ikon kustom' : 'Ikon bawaan' }}</span>
+                    </p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="favicon-file">Unggah gambar baru</label>
+                    <input id="favicon-file" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" required>
+                    <p class="settings-help">
+                        PNG, JPG, atau WebP, minimal 64 x 64 piksel, maksimal 1 MB. Gambar dipotong persegi dari tengah,
+                        jadi gunakan gambar persegi yang sederhana. Browser menyimpan ikon cukup lama, jadi perubahan
+                        kadang baru terlihat setelah refresh keras atau membuka ulang tab.
+                    </p>
+                </div>
+
+                <div class="settings-save-row">
+                    <p>Ikon yang sama dipakai di semua halaman.</p>
+                    <div>
+                        @if($hasCustomFavicon)
+                            <button class="settings-save settings-save-secondary" type="submit" name="reset" value="1" formnovalidate
+                                onclick="return confirm('Kembalikan ikon situs ke bawaan?')">Kembalikan bawaan</button>
+                        @endif
+                        <button class="settings-save" type="submit">Simpan ikon</button>
+                    </div>
+                </div>
+            </div>
+            </details>
+        </form>
+
         @php($loginForm = \App\Services\LoginScreen::raw($settings->getAttribute('login_screen')))
         <form method="POST" action="{{ route('billing-settings.login-screen') }}" id="login-screen-form"
             data-name="{{ $settings->business_name }}"
@@ -276,7 +364,7 @@
             <details class="settings-section settings-menu" {{ $errors->hasAny(['login_command', 'login_title', 'login_tagline', 'login_modules', 'login_spinner', 'login_message', 'login_splash', 'login_rain', 'login_accent']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
-                    <span class="settings-number" aria-hidden="true">07</span>
+                    <span class="settings-number" aria-hidden="true">09</span>
                     <div>
                         <h2 id="login-screen-heading">Tampilan login</h2>
                         <p>Teks layar pembuka dan terminal pada halaman masuk.</p>
@@ -290,7 +378,7 @@
                     @foreach(\App\Services\LoginScreen::PLACEHOLDERS as $marker)
                         <code>{{ $marker }}</code>
                     @endforeach
-                    . Nama usaha diubah di <a href="{{ route('business-profile.edit') }}">Profil Usaha</a>.
+                    . Nama usaha diubah di <strong>Profil usaha</strong> di bagian atasnya.
                 </p>
 
                 <div class="settings-field" style="margin-top:18px">
@@ -401,7 +489,7 @@
         <details class="settings-section settings-menu settings-danger" {{ $errors->hasAny(['confirmation', 'password']) ? 'open' : '' }} aria-labelledby="reset-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
-                <span class="settings-number" aria-hidden="true">08</span>
+                <span class="settings-number" aria-hidden="true">10</span>
                 <div>
                     <h2 id="reset-heading">Reset data billing</h2>
                     <p>Kosongkan router, paket, pelanggan, tagihan, pembayaran, dan pengeluaran. Pengguna, wilayah, dan pengaturan di atas tidak diubah.</p>

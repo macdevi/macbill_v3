@@ -134,3 +134,98 @@ body.cu-dialog-open { overflow:hidden; }
 @media(max-width:600px) {
     .cu-contact-meta { font-size:10px; }
 }
+
+
+/* Tombol Rincian pelanggan: kuning agar mudah terlihat */
+.cu-card .cu-button.cu-view {
+    background:#facc15;
+    border-color:#eab308;
+    color:#422006;
+    font-weight:600;
+    box-shadow:0 0 10px rgba(250,204,21,.28);
+}
+.cu-card .cu-button.cu-view:hover,
+.cu-card .cu-button.cu-view:focus-visible {
+    background:#fde047;
+    border-color:#facc15;
+}
+
+
+/* Card pelanggan: susunan baru */
+.cu-card-top-v2 { align-items:flex-start; }
+.cu-card-top-v2 .cu-id { min-width:0; }
+.cu-card-top-v2 .cu-id h2 { margin:0; font-size:16px; }
+.cu-card-top-v2 .cu-code { display:block; margin-top:3px; font-size:11px; }
+.cu-state { display:flex; flex-direction:column; align-items:flex-end; gap:5px; text-align:right; }
+.cu-network-state { font-size:11px; color:var(--ui-muted); }
+.cu-info { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--ui-line); }
+.cu-info > div { display:grid; grid-template-columns:112px minmax(0,1fr); gap:6px; margin:5px 0; font-size:12px; }
+.cu-info dt { color:var(--ui-muted); }
+.cu-info dd { margin:0; overflow-wrap:anywhere; }
+.cu-info dd::before { content:": "; color:var(--ui-muted); }
+.cu-card-bottom { justify-content:flex-end; margin-top:12px; }
+@media(max-width:600px) {
+    .cu-info > div { grid-template-columns:98px minmax(0,1fr); font-size:11px; }
+    .cu-card-top-v2 .cu-id h2 { font-size:14px; }
+}
+
+
+/* Card pelanggan: desain baru */
+.cu-card {
+    position:relative;
+    overflow:hidden;
+    padding:16px 16px 14px 20px;
+    border:1px solid var(--ui-line-strong);
+    border-radius:16px;
+    background:linear-gradient(145deg,var(--ui-surface),var(--ui-surface-soft));
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    transition:border-color .15s,transform .15s;
+}
+.cu-card:hover { border-color:var(--ui-accent); transform:translateY(-2px); }
+.cu-card::before {
+    content:"";
+    position:absolute;
+    left:0; top:0; bottom:0;
+    width:5px;
+    background:var(--ui-accent);
+}
+.cu-card:has(.cu-state .is-active)::before { background:var(--ui-success); }
+.cu-card:has(.cu-state .cu-life-stopped)::before { background:var(--ui-danger); }
+.cu-card:has(.cu-state .cu-life-isolated)::before { background:#f5b83d; }
+.cu-card:has(.cu-state .cu-life-pending)::before { background:#94a3b8; }
+.cu-card-top-v2 .cu-id h2 { font-weight:700; }
+
+/* Layanan: tanpa box, warna status tetap */
+.cu-card .cu-state .cu-status {
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    font-size:11px;
+    font-weight:600;
+}
+
+/* Rincian sejajar dengan baris info di kirinya */
+.cu-body { display:flex; align-items:flex-end; gap:10px; }
+.cu-body .cu-info { flex:1; min-width:0; }
+.cu-card-rincian { flex-shrink:0; margin-bottom:2px; }
+.cu-card-rincian .cu-button { min-height:34px; padding:6px 16px; }
+@media(prefers-reduced-motion:reduce) {
+    .cu-card { transition:none; }
+    .cu-card:hover { transform:none; }
+}
+
+
+/* Card pelanggan: pita penegas nama dan kode */
+.cu-card .cu-card-top-v2 {
+    margin:-16px -16px 12px -20px;
+    padding:14px 16px 12px 20px;
+    background:color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    border-bottom:1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+.cu-card .cu-card-top-v2 + .cu-body .cu-info {
+    margin-top:0;
+    padding-top:0;
+    border-top:0;
+}

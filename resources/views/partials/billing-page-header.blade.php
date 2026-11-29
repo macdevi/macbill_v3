@@ -25,21 +25,6 @@
 
         <div class="billing-header-end">
             @can('manage-system')
-                @can('manage-users')
-                <a class="billing-header-shortcut"
-                    href="{{ route('business-profile.edit') }}"
-                    title="Profil Usaha"
-                    aria-label="Profil Usaha">
-                    <svg width="17" height="17" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="1.7"
-                        stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <path d="M3 10h18L19 4H5l-2 6Z"/>
-                        <path d="M5 10v10h14V10M9 20v-6h6v6"/>
-                    </svg>
-                    <span>Profil Usaha</span>
-                </a>
-                @endcan
                 @if(request()->routeIs('packages.*'))
                     <a class="billing-header-shortcut" href="{{ route('routers.index') }}">
                         <svg width="17" height="17" viewBox="0 0 24 24"
