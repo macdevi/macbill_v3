@@ -1,0 +1,164 @@
+/* Dashboard desktop: tata letak 12 kolom (layar >= 1100px) */
+@media (min-width: 1100px) {
+    .dashboard-v2 .dd-page.dd-desk {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: 20px;
+        row-gap: 0;
+        align-items: stretch;
+        max-width: 1560px;
+        padding: 28px 32px;
+    }
+
+    .dashboard-v2 .dd-desk > .dd-warning {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        margin: 0 0 20px;
+    }
+
+    /* Baris 1: kartu saldo + tiga kartu keuangan */
+    .dashboard-v2 .dd-desk > .dd-saldo-top {
+        grid-column: 1 / 5;
+        grid-row: 2;
+        width: auto;
+        max-width: none;
+        margin: 0 0 20px;
+    }
+
+    .dashboard-v2 .dd-desk > .dd-saldo-top > .dd-finance-result-value {
+        font-size: clamp(24px, 2.3vw, 34px);
+    }
+
+    .dashboard-v2 .dd-desk > section[aria-labelledby="dd-finance-title"] {
+        grid-column: 5 / 13;
+        grid-row: 2;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        margin: 0 0 20px;
+    }
+
+    .dashboard-v2 .dd-desk > section[aria-labelledby="dd-finance-title"] .dd-finance-heading {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-layout {
+        display: flex;
+        flex: 1;
+        margin: 0;
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-metrics {
+        flex: 1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-metric {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px 24px;
+        border-radius: 18px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-metric .dd-eyebrow {
+        font-size: 13px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-metric .dd-finance-value {
+        margin: 14px 0;
+        font-size: clamp(18px, 1.9vw, 27px);
+    }
+
+    .dashboard-v2 .dd-desk .dd-finance-metric .dd-note {
+        margin: 0;
+        font-size: 12px;
+    }
+
+    /* Baris 2: transaksi (kiri) + status pelanggan dan router (kanan) */
+    .dashboard-v2 .dd-desk > .dd-transactions {
+        grid-column: 1 / 9;
+        grid-row: 3;
+        align-self: start;
+        margin: 0 0 20px;
+        padding: 22px 26px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-section-head h2 {
+        font-size: 16px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-row {
+        align-items: center;
+        padding: 15px 0;
+        font-size: 13px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-row:last-child {
+        padding-bottom: 4px;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-row-end.dd-tx-end {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 18px;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-tx-end > strong {
+        min-width: 130px;
+        font-size: 15px;
+        text-align: right;
+    }
+
+    .dashboard-v2 .dd-desk .dd-transactions .dd-tx-balance {
+        min-width: 150px;
+        text-align: right;
+    }
+
+    .dashboard-v2 .dd-desk > .nm-card {
+        grid-column: 9 / 13;
+        grid-row: 3;
+        align-self: start;
+        margin: 0 0 20px;
+        padding: 8px 20px;
+        border: 1px solid var(--ui-line);
+        border-radius: 16px;
+        background: var(--ui-surface);
+    }
+
+    .dashboard-v2 .dd-desk > .nm-card.nm-both {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-v2 .dd-desk .nm-both .sc-card {
+        padding-right: 2px;
+    }
+
+    .dashboard-v2 .dd-desk .nm-both .dd-monitor-top {
+        margin-top: 6px;
+        border-top: 1px solid var(--ui-line);
+        border-left: 0;
+    }
+
+    .dashboard-v2 .dd-desk .nm-both .dd-monitor-top #router-live-panel.tf-card {
+        padding: 18px 2px 12px;
+    }
+
+    .dashboard-v2 .dd-desk > .dd-footer {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        margin-top: 4px;
+    }
+}

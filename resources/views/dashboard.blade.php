@@ -20,6 +20,7 @@
         'billing-dashboard-finance',
         'billing-dashboard-merged',
         'billing-dashboard-saldo',
+        'billing-dashboard-desktop',
     ] as $file)
         @if(is_file(public_path('css/'.$file.'.css')))
             <link rel="stylesheet" href="{{ asset('css/'.$file.'.css') }}?v={{ filemtime(public_path('css/'.$file.'.css')) }}">
@@ -38,7 +39,7 @@
         .number_format(abs((int) $value), 0, ',', '.');
 @endphp
 
-<main class="dd-page">
+<main class="dd-page {{ $canBilling ? 'dd-desk' : '' }}">
 
     @if($canBilling)
         <article class="dd-card dd-finance-result dd-saldo-top
