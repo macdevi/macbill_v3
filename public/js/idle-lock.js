@@ -2,7 +2,7 @@
   if (window.__idleLock) return;
   window.__idleLock = true;
 
-  const IDLE_MS = 10 * 60 * 1000;
+  const IDLE_MS = 30 * 60 * 1000;
   const PING_MS = 60 * 1000;
   const CHECK_MS = 15 * 1000;
   const KEY = 'idle_last_activity';

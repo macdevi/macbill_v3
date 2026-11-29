@@ -20,7 +20,7 @@ button.danger{background:transparent;border:1px solid #ff5555;color:#ff5555}
 <body>
 <main class="card">
   <h1>Sesi dikunci</h1>
-  <p>Tidak ada aktivitas selama 10 menit. Lanjutkan sebagai <strong>{{ $user->username ?? $user->name }}</strong>?</p>
+  <p>Tidak ada aktivitas selama 30 menit. Lanjutkan sebagai <strong>{{ $user->username ?? $user->name }}</strong>?</p>
   <form method="POST" action="{{ route('lock.unlock') }}">
     @csrf
     <button type="submit" class="primary" autofocus>Masuk kembali</button>

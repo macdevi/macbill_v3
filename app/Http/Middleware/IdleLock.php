@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class IdleLock
 {
-    public const IDLE_SECONDS = 600;
+    public const IDLE_SECONDS = 1800;
 
     public function handle(Request $request, Closure $next): Response
     {
