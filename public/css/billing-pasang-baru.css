@@ -181,3 +181,26 @@ body {
 
 .pb-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; color: var(--ui-muted); }
 .pb-pager a { color: var(--ui-text); }
+
+button.pb-add { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+#pb-form-dialog { width: min(760px, calc(100vw - 20px)); max-height: 92vh; padding: 0; border: 1px solid var(--ui-line-strong); border-radius: 16px; background: var(--ui-surface); color: var(--ui-text); }
+#pb-form-dialog[open] { display: flex; flex-direction: column; }
+#pb-form-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+.pb-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--ui-line); }
+.pb-modal-head h2 { margin: 0; padding: 0; border: 0; font-size: 17px; }
+.pb-x { width: 44px; height: 44px; border: 1px solid var(--ui-line-strong); border-radius: 10px; background: var(--ui-surface-soft); color: var(--ui-text); font-size: 24px; line-height: 1; cursor: pointer; }
+.pb-modal-body { padding: 4px 20px 22px; overflow: auto; }
+#pb-form-dialog .pb-card { margin: 0; padding: 0; border: 0; background: transparent; }
+#pb-form-dialog .pb-card h2:first-of-type { margin-top: 18px; padding-top: 0; border-top: 0; }
+#pb-form-dialog .pb-alert { margin-top: 16px; }
+
+.pb-form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.pb-form-actions .pb-submit { flex: 1 1 220px; width: auto; margin-top: 0; }
+.pb-cancel { min-height: 44px; padding: 11px 18px; border: 1px solid var(--ui-line-strong); border-radius: 10px; background: var(--ui-surface-soft); color: var(--ui-text); font: inherit; font-size: 13px; cursor: pointer; }
+
+@media (max-width: 640px) {
+    #pb-form-dialog { width: calc(100vw - 12px); max-height: 94vh; border-radius: 13px; }
+    .pb-modal-head { padding: 10px 14px; }
+    .pb-modal-body { padding: 2px 14px 18px; }
+}

@@ -24,7 +24,7 @@
             <h1 class="pb-sr">Pasang Baru</h1>
             <p>Riwayat pemasangan dan pelanggan yang menunggu aktivasi.</p>
         </div>
-        <a class="pb-add" href="{{ route('pasang-baru.create') }}">+ Pasang baru</a>
+        <button type="button" class="pb-add" id="pb-open">+ Pasang baru</button>
     </div>
 
     @if(session('status'))
@@ -33,11 +33,29 @@
     @if(session('warning'))
         <div class="pb-alert pb-warn" role="alert">{{ session('warning') }}</div>
     @endif
-    @if($errors->any())
+    @if($errors->any() && ! old('request_key'))
         <div class="pb-alert pb-error" role="alert">
             <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
         </div>
     @endif
+
+    @php
+        $openForm = request()->boolean('baru') || filled(old('request_key'));
+    @endphp
+    <dialog id="pb-form-dialog" aria-labelledby="pb-form-title" @if($openForm) data-open="1" @endif>
+        <div class="pb-modal-head">
+            <h2 id="pb-form-title">Pasang baru</h2>
+            <button type="button" class="pb-x" aria-label="Tutup" data-pb-close>&times;</button>
+        </div>
+        <div class="pb-modal-body">
+            @if($errors->any() && old('request_key'))
+                <div class="pb-alert pb-error" role="alert">
+                    <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+                </div>
+            @endif
+            @include('pasang-baru._form')
+        </div>
+    </dialog>
 
     <dialog id="pb-nota"
         @if(session('nota_receipt')) data-auto="{{ route('payments.nota', session('nota_receipt')) }}" @endif>
@@ -220,5 +238,54 @@
     });
 })();
 </script>
+@include('pasang-baru._form_script')
+
+<script>
+(function () {
+    var dlg = document.getElementById('pb-form-dialog');
+    var form = document.getElementById('pb-form');
+    var dirty = false;
+    var message = 'Tutup form? Isian yang belum disimpan akan dibuang.';
+
+    function closeForm() {
+        if (dirty && !window.confirm(message)) return;
+        dlg.close();
+    }
+
+    Array.prototype.forEach.call(dlg.querySelectorAll('[data-pb-close]'), function (b) {
+        b.addEventListener('click', closeForm);
+    });
+
+    dlg.addEventListener('cancel', function (e) {
+        if (dirty && !window.confirm(message)) e.preventDefault();
+    });
+
+    dlg.addEventListener('close', function () {
+        form.reset();
+        setTimeout(function () {
+            ['pb-wilayah', 'pb-price-mode'].forEach(function (id) {
+                document.getElementById(id).dispatchEvent(new Event('change'));
+            });
+            ['pb-fee', 'pb-cost'].forEach(function (id) {
+                document.getElementById(id).dispatchEvent(new Event('input'));
+            });
+            dirty = false;
+        }, 0);
+    });
+
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('change', function () { dirty = true; });
+
+    document.getElementById('pb-open').addEventListener('click', function () {
+        dlg.showModal();
+    });
+
+    if (dlg.dataset.open) {
+        dlg.showModal();
+        dirty = form.querySelector('[name=name]').value !== '';
+    }
+})();
+</script>
+
 </body>
 </html>

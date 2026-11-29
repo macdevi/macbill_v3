@@ -68,10 +68,15 @@ class PasangBaruController extends Controller
             'open' => $open,
             'receipts' => $receipts,
             'q' => $q,
-        ])->header('Cache-Control', 'private, no-store');
+        ] + $this->formData())->header('Cache-Control', 'private, no-store');
     }
 
     public function create()
+    {
+        return redirect()->route('pasang-baru.index', ['baru' => 1]);
+    }
+
+    private function formData(): array
     {
         $allowed = WilayahScope::allowedIds();
 
@@ -96,7 +101,7 @@ class PasangBaruController extends Controller
             $p->id => $p->routers->pluck('id')->map(fn ($v) => (int) $v)->values(),
         ])->all();
 
-        return view('pasang-baru.create', [
+        return [
             'wilayah' => $wilayah,
             'routers' => $routers,
             'packages' => $packages,
@@ -107,7 +112,7 @@ class PasangBaruController extends Controller
                 'routerWilayah' => $routerWilayah,
                 'packageRouters' => $packageRouters,
             ],
-        ]);
+        ];
     }
 
     public function store(
