@@ -186,7 +186,7 @@
     if (!panel || !dialog) return;
     const title = document.getElementById('dc-detail-title');
     const info = document.getElementById('dc-detail-info');
-    const search = document.getElementById('dc-detail-search');
+    const search = {value: '', focus() {}, addEventListener() {}};
     const body = document.getElementById('dc-detail-body');
     const pageText = document.getElementById('dc-detail-page');
     const prev = document.getElementById('dc-detail-prev');
@@ -295,7 +295,7 @@
     function open(card) {
         if (dialog.open || !titles[card.dataset.dcDetail]) return;
         category = card.dataset.dcDetail; page = 1; lastPage = 1;
-        search.value = ''; title.textContent = titles[category];
+        search.value = ''; title.textContent = titles[category]; dialog.dataset.category = category;
         opener = card; card.focus(); dialog.showModal(); render(); search.focus();
     }
     for (const card of panel.querySelectorAll('[data-dc-detail]')) {
