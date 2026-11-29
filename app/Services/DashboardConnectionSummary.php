@@ -51,7 +51,7 @@ class DashboardConnectionSummary
             ->get()
             ->map(fn ($row) => [
                 'id' => (int) $row->network_router_id,
-                'total' => (int) $row->aggregate_count,
+                'total' => (int) $row->getAttribute('aggregate_count'),
             ])
             ->sortBy('id')
             ->values()
