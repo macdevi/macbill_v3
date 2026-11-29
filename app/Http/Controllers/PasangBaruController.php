@@ -14,6 +14,7 @@ use App\Services\CustomerProvisioning;
 use App\Services\InstallationLedger;
 use App\Services\InvoicePeriod;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,7 @@ class PasangBaruController extends Controller
 {
     private const SENSITIVE = ['pppoe_password', '_token', '_method'];
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $q = trim((string) ($filters['q'] ?? ''));
@@ -76,6 +77,9 @@ class PasangBaruController extends Controller
         return redirect()->route('pasang-baru.index', ['baru' => 1]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function formData(): array
     {
         $allowed = WilayahScope::allowedIds();

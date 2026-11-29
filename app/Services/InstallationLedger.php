@@ -12,6 +12,9 @@ use Ramsey\Uuid\Uuid;
 
 class InstallationLedger
 {
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function record(Customer $customer, User $user, array $data): ?BillingReceipt
     {
         $fee = (int) ($data['install_fee'] ?? 0);
@@ -58,7 +61,7 @@ class InstallationLedger
             $receipt->forceFill([
                 'receipt_snapshot' => ReceiptSnapshot::captureInstallation(
                     $receipt,
-                    (string) ($customer->package?->name ?? '')
+                    (string) data_get($customer, 'package.name', '')
                 ),
             ])->save();
         }

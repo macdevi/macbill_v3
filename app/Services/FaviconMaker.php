@@ -64,7 +64,13 @@ class FaviconMaker
             $canvas = imagecreatetruecolor($size, $size);
             imagealphablending($canvas, false);
             imagesavealpha($canvas, true);
-            imagefill($canvas, 0, 0, imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+
+            if ($transparent === false) {
+                throw new RuntimeException('Gagal menyiapkan kanvas gambar.');
+            }
+
+            imagefill($canvas, 0, 0, $transparent);
             imagecopyresampled($canvas, $source, 0, 0, $x, $y, $size, $size, $side, $side);
 
             ob_start();
@@ -90,6 +96,9 @@ class FaviconMaker
         self::write($dir.'/apple-touch-icon.png', $png[180]);
     }
 
+    /**
+     * @param  array<int, string>  $images
+     */
     private static function ico(array $images): string
     {
         $count = count($images);

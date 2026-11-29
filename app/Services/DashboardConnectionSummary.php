@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\NetworkRouter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -50,7 +51,7 @@ class DashboardConnectionSummary
             ->get()
             ->map(fn ($row) => [
                 'id' => (int) $row->network_router_id,
-                'total' => (int) $row->aggregate_count,
+                'total' => (int) $row->getAttribute('aggregate_count'),
             ])
             ->sortBy('id')
             ->values()
@@ -116,7 +117,11 @@ class DashboardConnectionSummary
     }
 
     // Definisi sama dengan popup Isolir: ada jeda billing dan tidak sedang diproses.
-    private function withoutIsolated($query)
+    /**
+     * @param  Builder<Customer>  $query
+     * @return Builder<Customer>
+     */
+    private function withoutIsolated(Builder $query): Builder
     {
         if (
             ! Schema::hasTable('customer_network_actions')
