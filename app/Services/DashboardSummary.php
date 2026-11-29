@@ -109,6 +109,11 @@ class DashboardSummary
                 ->where('service_status', 'stopped')->count();
         }
 
+        $cancellations = [
+            'refund' => (int) (clone $expenses)->where('category', 'pembatalan')->sum('amount'),
+            'device' => (int) (clone $receipts)->where('kind', 'install_reversal')->sum('amount'),
+        ];
+
         $transactions = collect();
 
         foreach ((clone $receipts)->with('customer:id,name')
@@ -119,6 +124,7 @@ class DashboardSummary
                 'label' => match ($receipt->kind) {
                     'deposit' => 'Titip saldo',
                     'installation' => 'Pasang baru',
+                    'install_reversal' => 'Pembatalan pasang baru',
                     default => 'Pembayaran',
                 },
                 'description' => $receipt->customer?->name ?? 'Pelanggan tidak tersedia',
@@ -161,6 +167,7 @@ class DashboardSummary
                 ]),
             'pending_customers' => $pendingCustomers,
             'transactions' => $transactions,
+            'cancellations' => $cancellations,
         ];
     }
 }

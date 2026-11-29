@@ -75,11 +75,19 @@ class CustomerRemoval
         $customer->delete();
     }
 
-    public function billingOnly(int $customerId, User $actor): void
-    {
-        DB::transaction(function () use ($customerId, $actor) {
+    public function billingOnly(
+        int $customerId,
+        User $actor,
+        ?\Closure $inTransaction = null
+    ): void {
+        DB::transaction(function () use ($customerId, $actor, $inTransaction) {
             $customer = Customer::whereKey($customerId)->lockForUpdate()->firstOrFail();
             $this->guard($customer);
+
+            if ($inTransaction) {
+                $inTransaction($customer);
+            }
+
             $this->archive($customer, $actor, 'billing');
         }, 3);
     }
@@ -87,7 +95,8 @@ class CustomerRemoval
     public function withRouter(
         int $customerId,
         User $actor,
-        string $requestKey
+        string $requestKey,
+        ?\Closure $inTransaction = null
     ): CustomerNetworkAction {
         if (! Str::isUuid($requestKey)) {
             $this->reject('Permintaan tindakan tidak valid.');
@@ -178,7 +187,7 @@ class CustomerRemoval
                 throw new \RuntimeException('Invalid gateway result');
             }
 
-            DB::transaction(function () use ($action, $customerId, $actor, $result, $context) {
+            DB::transaction(function () use ($action, $customerId, $actor, $result, $context, $inTransaction) {
                 $customer = Customer::whereKey($customerId)->lockForUpdate()->firstOrFail();
                 $locked = CustomerNetworkAction::whereKey($action->id)
                     ->lockForUpdate()->firstOrFail();
@@ -197,6 +206,10 @@ class CustomerRemoval
                     'router_result' => $result,
                     'finished_at' => now(),
                 ]);
+
+                if ($inTransaction) {
+                    $inTransaction($customer);
+                }
 
                 $this->archive($customer, $actor, 'billing_router');
             }, 3);

@@ -11,8 +11,10 @@ use App\Models\NetworkRouter;
 use App\Models\Scopes\WilayahScope;
 use App\Models\Wilayah;
 use App\Services\CustomerProvisioning;
+use App\Services\InstallationCancellationService;
 use App\Services\InstallationLedger;
 use App\Services\InvoicePeriod;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -188,6 +190,44 @@ class PasangBaruController extends Controller
         $data = $request->validate(['request_key' => ['required', 'uuid']]);
 
         return $this->run($provisioning, $customer, $request, $data['request_key']);
+    }
+
+    public function cancel(
+        Request $request,
+        Customer $customer,
+        InstallationCancellationService $cancellation
+    ): RedirectResponse {
+        $data = $request->validate([
+            'request_key' => ['required', 'uuid'],
+            'refund_amount' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'device_value' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'confirm_username' => ['required', 'string', 'max:100'],
+        ]);
+
+        $name = $customer->name;
+        $back = redirect()->route('pasang-baru.index');
+
+        try {
+            $status = $cancellation->cancel($customer, $request->user(), $data);
+        } catch (ValidationException $e) {
+            return $back->withErrors($e->errors());
+        }
+
+        return match ($status) {
+            'succeeded' => $back->with(
+                'status',
+                'Pemasangan '.$name.' dibatalkan. Pelanggan dihapus dan entri pembalik keuangan dicatat.'
+            ),
+            'rejected' => $back->with(
+                'warning',
+                'Tidak dibatalkan: router menolak atau tidak dapat dihubungi. Tidak ada yang berubah.'
+            ),
+            default => $back->with(
+                'warning',
+                'Hasil di router untuk '.$name.' belum dapat dipastikan. Jangan coba lagi. Periksa akun PPPoE di MikroTik terlebih dahulu.'
+            ),
+        };
     }
 
     private function run(
