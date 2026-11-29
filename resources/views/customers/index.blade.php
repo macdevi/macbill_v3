@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1425">
     <link rel="manifest" href="/manifest.webmanifest">
+    @auth<script src="/js/idle-lock.js?v=1" defer></script>@endauth
     <title>Pelanggan | Tagihan dan Management Jaringan</title>
     @foreach(['billing-customers','billing-theme','billing-page-header','billing-launcher','billing-network-header'] as $file)
         <link rel="stylesheet" href="{{ asset('css/'.$file.'.css') }}?v={{ filemtime(public_path('css/'.$file.'.css')) }}">

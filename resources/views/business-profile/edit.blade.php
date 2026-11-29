@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1728">
     <link rel="manifest" href="/manifest.webmanifest">
+    @auth<script src="/js/idle-lock.js?v=1" defer></script>@endauth
     <title>Profil Usaha</title>
 
     @foreach([
