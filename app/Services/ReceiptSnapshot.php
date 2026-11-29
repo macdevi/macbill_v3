@@ -133,6 +133,9 @@ class ReceiptSnapshot
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public static function captureInstallation(BillingReceipt $receipt, string $packageName): array
     {
         if (DB::connection()->transactionLevel() < 1) {
