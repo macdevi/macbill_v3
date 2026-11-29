@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-    @auth<script src="/js/idle-lock.js?v=1" defer></script>@endauth
+    @auth<script src="/js/idle-lock.js?v=2" defer></script>@endauth
 <meta name="theme-color" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
 
