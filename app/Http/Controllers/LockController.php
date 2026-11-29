@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class LockController
 {
@@ -18,12 +17,6 @@ class LockController
 
     public function unlock(Request $request)
     {
-        $request->validate(['password' => ['required', 'string']]);
-
-        if (! Hash::check((string) $request->input('password'), $request->user()->password)) {
-            return back()->withErrors(['password' => 'Password salah.']);
-        }
-
         $request->session()->forget('locked');
         $request->session()->put('last_activity', time());
 

@@ -11,23 +11,17 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 .card{width:min(420px,92vw);padding:24px;border:1px solid #1f9e40;border-radius:8px;background:#0b0f0c;box-shadow:0 0 30px rgba(51,255,102,.15)}
 h1{margin:0 0 8px;font-size:22px}
 p{color:#1f9e40;line-height:1.5}
-label{display:block;margin:14px 0 6px}
-input{width:100%;box-sizing:border-box;padding:10px;background:transparent;border:1px solid #1f9e40;border-radius:6px;color:#33ff66;font:inherit;font-size:16px}
 button{width:100%;margin-top:14px;padding:10px;background:transparent;border:1px solid #33ff66;border-radius:6px;color:#33ff66;font:inherit;cursor:pointer}
 button.ghost{border-color:#1f9e40;color:#1f9e40}
-.err{color:#ff5555;margin:8px 0 0}
 </style>
 </head>
 <body>
 <main class="card">
   <h1>Sesi dikunci</h1>
-  <p>Tidak ada aktivitas selama 10 menit. Masukkan password untuk masuk kembali sebagai <strong>{{ $user->username ?? $user->name }}</strong>.</p>
+  <p>Tidak ada aktivitas selama 10 menit. Lanjutkan sebagai <strong>{{ $user->username ?? $user->name }}</strong>?</p>
   <form method="POST" action="{{ route('lock.unlock') }}">
     @csrf
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
-    @error('password')<p class="err">{{ $message }}</p>@enderror
-    <button type="submit">Masuk kembali</button>
+    <button type="submit" autofocus>Masuk kembali</button>
   </form>
   <form method="POST" action="{{ route('logout') }}">
     @csrf
