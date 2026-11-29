@@ -8,8 +8,8 @@ Route::middleware(['auth', 'verified', 'can:access-billing'])
     ->name('customer-excel.')
     ->group(function () {
         Route::get('/template', [CustomerExcelController::class, 'template'])
-            ->middleware('throttle:10,1')->name('template');
+            ->middleware('throttle:10,1,customer-excel-1')->name('template');
         Route::get('/export', [CustomerExcelController::class, 'confirm'])->name('confirm');
         Route::post('/export', [CustomerExcelController::class, 'export'])
-            ->middleware('throttle:5,1')->name('export');
+            ->middleware('throttle:5,1,customer-excel-2')->name('export');
     });

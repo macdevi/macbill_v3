@@ -11,6 +11,6 @@ Route::middleware(['auth', 'verified', 'can:manage-users'])
             ->name('edit');
 
         Route::put('/', [BusinessProfileController::class, 'update'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,business-profile-1')
             ->name('update');
     });
