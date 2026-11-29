@@ -841,3 +841,231 @@
     font-size: 13px;
     line-height: 1.6;
 }
+
+
+/* Card tagihan: gaya kuitansi */
+.iv-page .iv-invoice-card {
+    position:relative;
+    overflow:hidden;
+    padding:14px 16px 12px;
+    color:#1f2937;
+    background:#fffdf5;
+    border:1px solid #e5dcc3;
+    border-top:5px solid #d97706;
+    border-radius:6px;
+    box-shadow:0 4px 12px rgba(0,0,0,.2);
+}
+.iv-page .iv-invoice-card:has(.iv-payment-status-partial) { border-top-color:#2563eb; }
+.iv-page .iv-invoice-card:has(.iv-payment-status-paid) { border-top-color:#059669; }
+.iv-page .iv-invoice-card:has(.iv-payment-status-void) { border-top-color:#6b7280; }
+.iv-page .iv-invoice-card::before {
+    content:"INVOICE";
+    display:block;
+    margin-bottom:6px;
+    color:#92400e;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.22em;
+}
+
+.iv-page .iv-invoice-card .iv-invoice-head {
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+    padding-bottom:10px;
+    border-bottom:1px dashed #b8a97f;
+}
+.iv-page .iv-invoice-card .iv-invoice-name {
+    margin:0;
+    color:#111827;
+    font-size:14px;
+    font-weight:700;
+}
+.iv-page .iv-invoice-card .iv-invoice-total {
+    color:#111827;
+    font-family:ui-monospace,Consolas,monospace;
+    font-size:18px;
+    white-space:nowrap;
+}
+
+.iv-page .iv-invoice-card .iv-invoice-meta {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 0;
+    border-bottom:1px dashed #b8a97f;
+}
+.iv-page .iv-invoice-card .iv-number {
+    color:#374151;
+    font-family:ui-monospace,Consolas,monospace;
+    font-size:12px;
+    letter-spacing:.04em;
+}
+.iv-page .iv-invoice-card .iv-payment-status {
+    padding:2px 9px;
+    border:1px solid currentColor;
+    border-radius:4px;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+}
+.iv-page .iv-invoice-card .iv-payment-status-unpaid { color:#92400e; background:#fef3c7; }
+.iv-page .iv-invoice-card .iv-payment-status-partial { color:#1d4ed8; background:#dbeafe; }
+.iv-page .iv-invoice-card .iv-payment-status-paid { color:#047857; background:#d1fae5; }
+.iv-page .iv-invoice-card .iv-payment-status-void { color:#4b5563; background:#e5e7eb; }
+
+.iv-page .iv-invoice-card .iv-invoice-dates {
+    margin:0;
+    padding:6px 0;
+    border-bottom:1px dashed #b8a97f;
+}
+.iv-page .iv-invoice-card .iv-invoice-dates p {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin:3px 0;
+    color:#6b7280;
+    font-size:12px;
+}
+.iv-page .iv-invoice-card .iv-invoice-dates p span {
+    color:#111827;
+    font-family:ui-monospace,Consolas,monospace;
+}
+
+.iv-page .iv-invoice-card .iv-invoice-payment {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    padding:8px 0;
+    border-bottom:1px dashed #b8a97f;
+    color:#374151;
+    font-family:ui-monospace,Consolas,monospace;
+    font-size:12px;
+    font-weight:700;
+}
+.iv-page .iv-invoice-card .iv-invoice-payment span:last-child { color:#b91c1c; }
+
+.iv-page .iv-invoice-card .iv-invoice-actions { padding-top:10px; }
+
+/* Stempel status */
+.iv-page .iv-invoice-card:has(.iv-payment-status-paid)::after,
+.iv-page .iv-invoice-card:has(.iv-payment-status-void)::after {
+    position:absolute;
+    right:14px;
+    top:44%;
+    padding:2px 12px;
+    border:3px solid currentColor;
+    border-radius:6px;
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:.12em;
+    opacity:.2;
+    transform:rotate(-12deg);
+    pointer-events:none;
+}
+.iv-page .iv-invoice-card:has(.iv-payment-status-paid)::after { content:"LUNAS"; color:#047857; }
+.iv-page .iv-invoice-card:has(.iv-payment-status-void)::after { content:"BATAL"; color:#4b5563; }
+
+
+/* Kuitansi: status tanpa box, Rincian menyatu dengan tema */
+.iv-page .iv-invoice-card .iv-payment-status,
+.iv-page .iv-invoice-card .iv-payment-status-unpaid,
+.iv-page .iv-invoice-card .iv-payment-status-partial,
+.iv-page .iv-invoice-card .iv-payment-status-paid,
+.iv-page .iv-invoice-card .iv-payment-status-void {
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.1em;
+}
+.iv-page .iv-invoice-card .iv-payment-status-unpaid { color:#b45309 !important; }
+.iv-page .iv-invoice-card .iv-payment-status-partial { color:#1d4ed8 !important; }
+.iv-page .iv-invoice-card .iv-payment-status-paid { color:#047857 !important; }
+.iv-page .iv-invoice-card .iv-payment-status-void { color:#4b5563 !important; }
+
+.iv-page .iv-invoice-card .iv-invoice-actions {
+    display:flex;
+    justify-content:flex-end;
+    padding-top:10px;
+}
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button {
+    min-height:34px;
+    padding:6px 16px;
+    border:1.5px solid #92400e;
+    border-radius:4px;
+    background:transparent;
+    color:#92400e;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+}
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button::after {
+    content:" \2192";
+}
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button:hover,
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button:focus-visible {
+    background:#fef3c7;
+    border-color:#78350f;
+    color:#78350f;
+}
+
+
+/* Kuitansi: kembali ke warna tema asli (navy) */
+.iv-page .iv-invoice-card {
+    color:var(--ui-text);
+    background:var(--ui-surface);
+    border-color:var(--ui-line-strong);
+    border-top-color:var(--ui-warning,#f59e0b);
+    box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+.iv-page .iv-invoice-card:has(.iv-payment-status-partial) { border-top-color:var(--ui-accent); }
+.iv-page .iv-invoice-card:has(.iv-payment-status-paid) { border-top-color:var(--ui-success); }
+.iv-page .iv-invoice-card:has(.iv-payment-status-void) { border-top-color:var(--ui-muted); }
+.iv-page .iv-invoice-card::before { color:var(--ui-muted); }
+
+.iv-page .iv-invoice-card .iv-invoice-head,
+.iv-page .iv-invoice-card .iv-invoice-meta,
+.iv-page .iv-invoice-card .iv-invoice-dates,
+.iv-page .iv-invoice-card .iv-invoice-payment {
+    border-bottom-color:var(--ui-line-strong);
+}
+.iv-page .iv-invoice-card .iv-invoice-name,
+.iv-page .iv-invoice-card .iv-invoice-total { color:var(--ui-text); }
+.iv-page .iv-invoice-card .iv-number { color:var(--ui-muted); }
+.iv-page .iv-invoice-card .iv-invoice-dates p { color:var(--ui-muted); }
+.iv-page .iv-invoice-card .iv-invoice-dates p span { color:var(--ui-text); }
+.iv-page .iv-invoice-card .iv-invoice-payment { color:var(--ui-text); }
+.iv-page .iv-invoice-card .iv-invoice-payment span:last-child { color:var(--ui-danger); }
+
+.iv-page .iv-invoice-card .iv-payment-status-unpaid { color:var(--ui-warning,#f59e0b) !important; }
+.iv-page .iv-invoice-card .iv-payment-status-partial { color:var(--ui-accent) !important; }
+.iv-page .iv-invoice-card .iv-payment-status-paid { color:var(--ui-success) !important; }
+.iv-page .iv-invoice-card .iv-payment-status-void { color:var(--ui-muted) !important; }
+
+.iv-page .iv-invoice-card:has(.iv-payment-status-paid)::after { color:var(--ui-success); }
+.iv-page .iv-invoice-card:has(.iv-payment-status-void)::after { color:var(--ui-muted); }
+
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button {
+    border-color:var(--ui-accent);
+    color:var(--ui-accent);
+}
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button:hover,
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button:focus-visible {
+    background:color-mix(in srgb, var(--ui-accent) 16%, transparent);
+    border-color:var(--ui-accent);
+    color:var(--ui-accent);
+}
+
+
+/* Tombol Tindakan: tanpa panah */
+.iv-page .iv-invoice-card .iv-invoice-actions > .cu-button::after {
+    content:none;
+}
