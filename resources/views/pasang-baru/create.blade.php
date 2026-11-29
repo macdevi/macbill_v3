@@ -36,6 +36,18 @@
         </div>
     @endif
 
+    @if(session('nota_receipt'))
+        <dialog id="pb-nota" data-url="{{ route('payments.nota', session('nota_receipt')) }}">
+            <h2>Nota pemasangan</h2>
+            <pre id="pb-nota-text">Memuat nota...</pre>
+            <div class="pb-nota-actions">
+                <button type="button" id="pb-nota-copy">Salin</button>
+                <a id="pb-nota-wa" href="#" target="_blank" rel="noopener" hidden>Kirim WhatsApp</a>
+                <button type="button" id="pb-nota-close">Tutup</button>
+            </div>
+        </dialog>
+    @endif
+
     <form method="POST" action="{{ route('pasang-baru.store') }}" id="pb-form" class="pb-card" autocomplete="off">
         @csrf
         <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
@@ -140,6 +152,33 @@
             </label>
         </div>
 
+        <h2>Biaya pemasangan</h2>
+        <div class="pb-grid">
+            <label>Biaya pemasangan diterima (Rp)
+                <input type="number" name="install_fee" id="pb-fee" min="0" max="1000000000"
+                    inputmode="numeric" value="{{ old('install_fee') }}" placeholder="Kosongkan jika gratis">
+            </label>
+            <label>Modal perangkat dan material (Rp)
+                <input type="number" name="install_cost" id="pb-cost" min="0" max="1000000000"
+                    inputmode="numeric" value="{{ old('install_cost') }}" placeholder="Kosongkan jika tidak ada">
+            </label>
+            <label>Metode
+                <select name="install_method">
+                    <option value="cash" @selected(old('install_method', 'cash') === 'cash')>Tunai</option>
+                    <option value="transfer" @selected(old('install_method') === 'transfer')>Transfer bank</option>
+                </select>
+            </label>
+            <label>Referensi (opsional)
+                <input name="install_reference" maxlength="120" value="{{ old('install_reference') }}">
+            </label>
+            <label class="pb-wide">Keterangan modal (opsional)
+                <input name="install_cost_note" maxlength="200" value="{{ old('install_cost_note') }}"
+                    placeholder="Contoh: ONU, kabel drop 100 m">
+            </label>
+        </div>
+        <p class="pb-profit" id="pb-profit" hidden></p>
+        <p class="pb-hint">Biaya yang diterima dicatat sebagai penerimaan dan menghasilkan nota. Modal dicatat sebagai pengeluaran Pembelian perangkat. Alat yang dibeli borongan sebaiknya dicatat lewat menu Pengeluaran, bukan di sini.</p>
+
         <button type="submit" class="pb-submit" id="pb-submit">Simpan dan buat akun di router</button>
     </form>
 
@@ -156,6 +195,15 @@
                         @if($open->has($c->id))
                             <em>Perlu diperiksa manual ({{ $open[$c->id] }})</em>
                         @else
+                            @if($installReceipts->has($c->id))
+                                <form method="POST" action="{{ route('payments.void', $installReceipts[$c->id]) }}" data-pb-void>
+                                    @csrf
+                                    <input type="hidden" name="reason" value="">
+                                    <input type="hidden" name="confirmed" value="1">
+                                    <button type="submit">Batalkan penerimaan Rp{{ number_format($installReceipts[$c->id]->amount, 0, ',', '.') }}</button>
+                                </form>
+                            @endif
+
                             <form method="POST" action="{{ route('pasang-baru.activate', $c) }}"
                                 data-pb-retry data-name="{{ $c->pppoe_username }}">
                                 @csrf
@@ -228,11 +276,64 @@
         toggle.textContent = show ? 'Sembunyikan' : 'Tampilkan';
     });
 
+    var fee = document.getElementById('pb-fee');
+    var cost = document.getElementById('pb-cost');
+    var profit = document.getElementById('pb-profit');
+
+    function rupiah(n) { return 'Rp' + Math.abs(n).toLocaleString('id-ID'); }
+
+    function syncProfit() {
+        var f = parseInt(fee.value, 10) || 0;
+        var c = parseInt(cost.value, 10) || 0;
+        if (f === 0 && c === 0) { profit.hidden = true; return; }
+        var diff = f - c;
+        profit.hidden = false;
+        profit.className = 'pb-profit ' + (diff < 0 ? 'pb-loss' : 'pb-gain');
+        profit.textContent = diff < 0
+            ? 'Rugi ' + rupiah(diff) + ' (diterima ' + rupiah(f) + ', modal ' + rupiah(c) + '). Tetap dicatat.'
+            : 'Selisih +' + rupiah(diff) + ' (diterima ' + rupiah(f) + ', modal ' + rupiah(c) + ').';
+    }
+    fee.addEventListener('input', syncProfit);
+    cost.addEventListener('input', syncProfit);
+    syncProfit();
+
+    var nota = document.getElementById('pb-nota');
+    if (nota) {
+        var notaText = document.getElementById('pb-nota-text');
+        var notaWa = document.getElementById('pb-nota-wa');
+        fetch(nota.dataset.url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error('gagal'); return r.json(); })
+            .then(function (d) {
+                notaText.textContent = d.text;
+                if (d.url) { notaWa.href = d.url; notaWa.hidden = false; }
+            })
+            .catch(function () { notaText.textContent = 'Nota tidak dapat dimuat. Periksa riwayat penerimaan pelanggan.'; });
+        document.getElementById('pb-nota-copy').addEventListener('click', function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(notaText.textContent);
+        });
+        document.getElementById('pb-nota-close').addEventListener('click', function () { nota.close(); });
+        nota.showModal();
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pb-void]'), function (f) {
+        f.addEventListener('submit', function (e) {
+            var reason = window.prompt('Alasan pembatalan penerimaan (minimal 5 karakter):', '');
+            if (!reason || reason.trim().length < 5) { e.preventDefault(); return; }
+            f.querySelector('[name=reason]').value = reason.trim();
+            f.querySelector('button').disabled = true;
+        });
+    });
+
     var form = document.getElementById('pb-form');
     var submit = document.getElementById('pb-submit');
     form.addEventListener('submit', function (e) {
         var user = document.getElementById('pb-username').value;
-        if (!window.confirm('Akun PPPoE "' + user + '" akan dibuat di router sekarang. Lanjutkan?')) {
+        var feeNow = parseInt(fee.value, 10) || 0;
+        var costNow = parseInt(cost.value, 10) || 0;
+        var recap = (feeNow > 0 || costNow > 0)
+            ? '\n\nTercatat: penerimaan ' + rupiah(feeNow) + ', pengeluaran modal ' + rupiah(costNow) + '.'
+            : '';
+        if (!window.confirm('Akun PPPoE "' + user + '" akan dibuat di router sekarang.' + recap + '\n\nLanjutkan?')) {
             e.preventDefault();
             return;
         }

@@ -25,6 +25,8 @@ class ReceiptText
 
     public const DEFAULT_TEMPLATE = "NOTA PEMBAYARAN\nNo: {nomor_nota}\nTanggal: {tanggal}\n\nPelanggan: {nama_pelanggan}\nKode: {kode_pelanggan}\n\nRincian pembayaran:\n{rincian_invoice}\n\nTotal diterima: {jumlah_diterima}\nSisa tagihan: {sisa_tagihan}\nTitip saldo baru: {titip_saldo}\nSaldo titip saat ini: {saldo_titip}\nMetode: {metode}\nReferensi: {referensi}\nDicatat oleh: {dicatat_oleh}\n\nTerima kasih.";
 
+    public const INSTALLATION_TEMPLATE = "NOTA PEMASANGAN BARU\nNo: {nomor_nota}\nTanggal: {tanggal}\n\nPelanggan: {nama_pelanggan}\nKode: {kode_pelanggan}\nPaket: {paket}\n\nBiaya pemasangan: {jumlah_diterima}\nMetode: {metode}\nReferensi: {referensi}\nDicatat oleh: {dicatat_oleh}\n\nTerima kasih telah berlangganan.";
+
     public static function build(BillingReceipt $receipt, ?string $template): array
     {
         $receipt->loadMissing('customer');
@@ -37,7 +39,9 @@ class ReceiptText
             ? ReceiptSnapshot::legacyValues($receipt)
             : $snapshot['values'];
 
-        $template = filled($template) ? $template : self::DEFAULT_TEMPLATE;
+        $template = $receipt->kind === 'installation'
+            ? self::INSTALLATION_TEMPLATE
+            : (filled($template) ? $template : self::DEFAULT_TEMPLATE);
         $kept = [];
 
         foreach (preg_split('/\R/', $template) as $line) {
