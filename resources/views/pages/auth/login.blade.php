@@ -128,7 +128,7 @@ const FRESH = @json($fresh);
 
 const root = document.documentElement;
 const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SHOW_SPLASH = FRESH && !REDUCED && SPLASH_ON;
+const SHOW_SPLASH = false;
 if (SHOW_SPLASH) root.classList.add('show-splash');
 
 const screen = document.getElementById('screen');
@@ -145,7 +145,7 @@ if (BRAND.length > 14) brandEl.classList.add('long');
 let step = 0, user = '', pass = '';
 let locked = true, skip = REDUCED, current = null;
 let ready = false, entered = false;
-const K = (ERRORS.length || STATUS) ? 0.35 : 1;
+const K = (ERRORS.length || STATUS) ? 0.25 : 0.5;
 const sleep = ms => new Promise(r => setTimeout(r, skip ? 0 : ms * K));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const scrollDown = () => { screen.scrollTop = screen.scrollHeight; };

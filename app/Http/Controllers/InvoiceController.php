@@ -24,7 +24,7 @@ class InvoiceController extends Controller
             'status' => ['nullable', 'in:open,unpaid,partial,paid,void'],
         ]);
 
-        $query = Invoice::query()->orderByDesc('issued_on')->orderByDesc('id')
+        $query = Invoice::query()->orderBy('customer_name')->orderBy('customer_code')->orderByDesc('issued_on')->orderByDesc('id')
             ->with([
                 'customer:id,whatsapp',
                 'allocations.receipt',

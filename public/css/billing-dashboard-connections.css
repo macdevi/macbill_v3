@@ -766,3 +766,13 @@
         transform:scaleX(-1) rotate(-18deg)!important;
     }
 }
+
+
+/* Popup detail: judul berwarna sesuai status, tanpa keterangan bawah */
+.dc-detail-header p { display:none; }
+.dc-detail-modal[data-category="online"] .dc-detail-header h2 { color:#4ee2aa; }
+.dc-detail-modal[data-category="offline"] .dc-detail-header h2 { color:#ff7b7b; }
+.dc-detail-modal[data-category="isolated"] .dc-detail-header h2 { color:#f5b83d; }
+.dc-detail-modal[data-category="online"] { border-color:rgba(78,226,170,.5); }
+.dc-detail-modal[data-category="offline"] { border-color:rgba(255,123,123,.5); }
+.dc-detail-modal[data-category="isolated"] { border-color:rgba(245,184,61,.5); }

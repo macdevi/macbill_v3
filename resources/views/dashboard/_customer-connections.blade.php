@@ -61,11 +61,6 @@
         </div>
         <button type="button" id="dc-detail-close" aria-label="Tutup detail pelanggan">Tutup ×</button>
     </header>
-    <div class="dc-detail-tools">
-        <label for="dc-detail-search">Cari pelanggan</label>
-        <input id="dc-detail-search" type="search" maxlength="100"
-            placeholder="Nama, kode PLG, atau username PPPoE" autocomplete="off">
-    </div>
     <div class="dc-detail-table-wrap" tabindex="0" role="region" aria-label="Daftar pelanggan">
         <table class="dc-detail-table">
             <caption class="dc-detail-sr">Daftar pelanggan sesuai kategori yang dipilih</caption>

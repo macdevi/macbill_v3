@@ -36,7 +36,7 @@ class CustomerController extends Controller
                 'customer_changes.event',
                 'customer_changes.created_at',
             ]),
-        ])->orderByDesc('id');
+        ])->orderBy('name')->orderBy('id');
 
         if (filled($filters['q'] ?? null)) {
             $q = trim($filters['q']);

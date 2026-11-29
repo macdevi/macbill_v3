@@ -53,7 +53,7 @@
         @endif
 
         <div class="iv-actions iv-invoice-actions">
-            <button type="button" class="cu-button cu-primary" data-iv-open="iv-dialog-{{ $invoice->id }}">Rincian</button>
+            <button type="button" class="cu-button cu-primary" data-iv-open="iv-dialog-{{ $invoice->id }}">Tindakan</button>
             @include('invoices._modal')
         </div>
     </article>

@@ -92,31 +92,14 @@
             data-cu-network-id="{{ $customer->id }}"
             data-cu-network-router="{{ $customer->network_router_id }}"
             data-cu-network-type="{{ $customer->service_type }}">
-            <div class="cu-card-top">
-                <div><span class="cu-code">{{ $customer->code }}</span><h2>{{ $customer->name }}</h2></div>
-                @include('customers._service-status')
-            </div>
-            <div class="cu-card-meta">
-                <span>{{ $customer->router->name }} · {{ $customer->service_type === 'pppoe' ? 'PPPoE' : 'IP statis' }}</span>
-                <strong>{{ $customer->package->name }}</strong>
-            </div>
-            <div class="cu-card-meta" style="justify-content:space-between">
-                <span>{{ $customer->price_mode === 'custom' ? 'Harga khusus' : 'Ikuti harga paket' }}</span>
-                <strong>Rp{{ number_format($pricing['total'], 0, ',', '.') }}/bulan</strong>
-            </div>
-            <div class="cu-credentials">
-                @if($customer->service_type === 'pppoe')
-                    <div><span>Username</span><code>{{ $customer->pppoe_username }}</code></div>
-                    <div><span>Password</span><code>{{ $customer->pppoe_password ?? 'Belum tersedia' }}</code></div>
-                @else
-                    <div><span>IP pelanggan</span><code>{{ $customer->static_ip }}</code></div>
-                @endif
-            </div>
-            <div class="cu-card-bottom">
-                <div class="cu-contact-meta">
-                    <span>WA: {{ $customer->whatsapp ?: 'Belum diisi' }}</span>
-                    <span>Tagihan: {{ $due ? 'tanggal '.$due : 'Belum diatur' }}</span>
-                    <span>Koneksi:
+            <div class="cu-card-top cu-card-top-v2">
+                <div class="cu-id">
+                    <h2>{{ $customer->name }}</h2>
+                    <span class="cu-code">{{ $customer->code }}</span>
+                </div>
+                <div class="cu-state">
+                    @include('customers._service-status')
+                    <span class="cu-network-state">Status jaringan:
                         <span class="cu-live-connection"
                             data-cu-auto-id="{{ $customer->id }}"
                             data-state="{{ $customer->service_type === 'pppoe' ? 'loading' : 'unsupported' }}">
@@ -124,10 +107,18 @@
                         </span>
                     </span>
                 </div>
-                <div class="cu-actions">
-                    <button type="button" class="cu-button cu-view"
-                        data-template="cu-info-{{ $customer->id }}">Rincian</button>
-                </div>
+            </div>
+            <div class="cu-body">
+            <dl class="cu-info">
+                <div><dt>Paket internet</dt><dd>{{ $customer->package->name }}</dd></div>
+                <div><dt>Harga bulanan</dt><dd>Rp{{ number_format($pricing['total'], 0, ',', '.') }}</dd></div>
+                <div><dt>WhatsApp</dt><dd>{{ $customer->whatsapp ?: 'Belum diisi' }}</dd></div>
+                <div><dt>Tanggal tagihan</dt><dd>{{ $due ? 'Tanggal '.$due : 'Belum diatur' }}</dd></div>
+            </dl>
+            <div class="cu-actions cu-card-rincian">
+                <button type="button" class="cu-button cu-view"
+                    data-template="cu-info-{{ $customer->id }}">Rincian</button>
+            </div>
             </div>
         </article>
 
