@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\NetworkRouter;
+use App\Services\ImportWilayah;
 use App\Services\RouterProfileReader;
 
 class RouterProfilesController extends Controller
 {
     public function __invoke(NetworkRouter $router, RouterProfileReader $reader)
     {
+        abort_unless(ImportWilayah::routers()->whereKey($router->id)->exists(), 404);
+
         try {
             return response()->json([
                 'profiles' => $reader->read($router),

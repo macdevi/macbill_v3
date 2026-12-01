@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NetworkRouter;
+use App\Services\ImportWilayah;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RouterOS\Client;
@@ -14,6 +15,8 @@ class RouterConnectionTestController extends Controller
 {
     public function __invoke(NetworkRouter $router)
     {
+        abort_unless(ImportWilayah::routers()->whereKey($router->id)->exists(), 404);
+
         $client = null;
         $stage = 'connection';
 
