@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NetworkRouter;
+use App\Services\ImportWilayah;
 use App\Services\PackageProfileGateway;
 use App\Services\PackageRateLimit;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ class PackageProfileDetailsController extends Controller
         NetworkRouter $router,
         PackageProfileGateway $gateway
     ) {
+        abort_unless(ImportWilayah::routers()->whereKey($router->id)->exists(), 404);
+
         $data = $request->validate([
             'profile' => ['required', 'string', 'max:255'],
         ]);

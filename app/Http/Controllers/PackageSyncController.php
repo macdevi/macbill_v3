@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InternetPackage;
 use App\Models\NetworkRouter;
+use App\Services\ImportWilayah;
 use App\Services\PackageProfileGateway;
 use App\Services\PackageRateLimit;
 use Illuminate\Http\Request;
@@ -81,6 +82,8 @@ class PackageSyncController extends Controller
         NetworkRouter $router,
         PackageProfileGateway $gateway
     ) {
+        abort_unless(ImportWilayah::routers()->whereKey($router->id)->exists(), 404);
+
         $target = $this->target($package, $router);
 
         try {
@@ -122,6 +125,8 @@ class PackageSyncController extends Controller
         NetworkRouter $router,
         PackageProfileGateway $gateway
     ) {
+        abort_unless(ImportWilayah::routers()->whereKey($router->id)->exists(), 404);
+
         $data = $request->validate([
             'token' => ['required', 'uuid'],
             'confirmed' => ['required', 'accepted'],
