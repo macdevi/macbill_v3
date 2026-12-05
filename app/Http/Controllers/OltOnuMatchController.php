@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\NetworkRouter;
 use App\Models\Olt;
 use App\Models\OltOnu;
+use App\Models\Scopes\WilayahScope;
 use App\Services\OnuPppoeMatcher;
 use App\Services\PppoeActiveReader;
 use Illuminate\Http\Request;
@@ -61,24 +62,40 @@ class OltOnuMatchController extends Controller
                 ->get(['id', 'name', 'pppoe_username'])
                 ->groupBy('pppoe_username');
 
+        $allRows = $result['rows'];
+        $hiddenCount = 0;
+
+        if (WilayahScope::allowedIds() !== null) {
+            $visible = array_values(array_filter(
+                $allRows,
+                fn (array $row): bool => isset($row['session']['name']) && $customers->has($row['session']['name']),
+            ));
+
+            $hiddenCount = count($allRows) - count($visible);
+            $allRows = $visible;
+        }
+
+        $summary = $matcher->summarize($allRows);
+
         $status = $request->query('status');
         $status = is_string($status) && in_array($status, OnuPppoeMatcher::STATUSES, true) ? $status : null;
 
         $rows = $status === null
-            ? $result['rows']
-            : array_values(array_filter($result['rows'], fn (array $row): bool => $row['status'] === $status));
+            ? $allRows
+            : array_values(array_filter($allRows, fn (array $row): bool => $row['status'] === $status));
 
         return view('olts.pppoe-match', [
             'olt' => $olt,
             'onuById' => $onus->keyBy('id'),
             'rows' => $rows,
-            'stats' => $result['stats'],
-            'deltas' => $result['deltas'],
+            'stats' => $summary['stats'],
+            'deltas' => $summary['deltas'],
             'customers' => $customers,
             'status' => $status,
             'routerCount' => $routers->count(),
             'failedRouters' => $failedRouters,
             'sessionCount' => count($sessions),
+            'hiddenCount' => $hiddenCount,
             'expectedDelta' => OnuPppoeMatcher::EXPECTED_DELTA,
         ]);
     }

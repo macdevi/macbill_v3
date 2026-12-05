@@ -55,6 +55,10 @@
             <div class='router-notice' role='alert'>Router berikut belum terbaca: {{ implode(', ', $failedRouters) }}. Hasil di bawah hanya memakai router yang berhasil dibaca.</div>
         @endif
 
+        @if ($hiddenCount > 0)
+            <div class='router-notice' role='status'>{{ $hiddenCount }} baris di luar wilayah Anda disembunyikan.</div>
+        @endif
+
         <p class='router-help'>{{ $sessionCount }} sesi PPPoE terbaca dari {{ $routerCount - count($failedRouters) }} router.</p>
 
         <div class='onu-cards'>

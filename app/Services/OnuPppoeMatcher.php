@@ -62,31 +62,45 @@ class OnuPppoeMatcher
         }
 
         $rows = [];
-        $stats = array_fill_keys(self::STATUSES, 0);
-        $deltas = [];
 
         foreach ($onus as $onu) {
             $mac = self::normalizeMac($onu['mac'] ?? null);
 
             if ($mac === null) {
-                $row = $this->row($onu, 'tanpa_mac');
-            } else {
-                $prefix = substr($mac, 0, 10);
-                $row = $this->classify($onu, $mac, $byMac, $byPrefix[$prefix] ?? [], $perPrefix[$prefix]);
+                $rows[] = $this->row($onu, 'tanpa_mac');
+
+                continue;
             }
 
+            $prefix = substr($mac, 0, 10);
+            $rows[] = $this->classify($onu, $mac, $byMac, $byPrefix[$prefix] ?? [], $perPrefix[$prefix]);
+        }
+
+        return ['rows' => $rows] + $this->summarize($rows);
+    }
+
+    /**
+     * Hitung ulang jumlah per status dan sebaran selisih dari sekumpulan baris.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array{stats: array<string, int>, deltas: array<int, int>}
+     */
+    public function summarize(array $rows): array
+    {
+        $stats = array_fill_keys(self::STATUSES, 0);
+        $deltas = [];
+
+        foreach ($rows as $row) {
             $stats[$row['status']]++;
 
             if ($row['delta'] !== null) {
                 $deltas[$row['delta']] = ($deltas[$row['delta']] ?? 0) + 1;
             }
-
-            $rows[] = $row;
         }
 
         ksort($deltas);
 
-        return ['rows' => $rows, 'stats' => $stats, 'deltas' => $deltas];
+        return ['stats' => $stats, 'deltas' => $deltas];
     }
 
     /**
