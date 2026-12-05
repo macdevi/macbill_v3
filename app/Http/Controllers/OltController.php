@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Olt;
 use App\Models\Scopes\WilayahScope;
 use App\Models\Wilayah;
+use App\Services\OltOnuListing;
 use App\Services\OltSnmpReader;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -16,10 +17,10 @@ use Throwable;
 
 class OltController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, OltOnuListing $listing): View
     {
-        $editId = $request->integer('edit');
-        $editing = $editId > 0 ? Olt::query()->findOrFail($editId) : null;
+        $olts = Olt::query()->with('wilayah')->orderBy('name')->get();
+        $active = $olts->firstWhere('id', $request->integer('olt')) ?? $olts->first();
 
         $allowed = WilayahScope::allowedIds();
         $areas = Wilayah::query()->orderBy('name');
@@ -28,9 +29,12 @@ class OltController extends Controller
         }
 
         return view('olts.index', [
-            'olts' => Olt::query()->with('wilayah')->orderBy('name')->get(),
+            'olts' => $olts,
+            'active' => $active,
             'areas' => $areas->get(),
-            'editing' => $editing,
+            'onu' => $active !== null && $active->vendor === 'hsgq'
+                ? $listing->for($active, $request)
+                : null,
         ]);
     }
 
@@ -67,7 +71,7 @@ class OltController extends Controller
         $result['olt_id'] = $olt->id;
         $result['checked_at'] = now()->toIso8601String();
 
-        return redirect()->route('olts.index')->with('olt_status', $result);
+        return redirect()->route('olts.index', ['olt' => $olt->id])->with('olt_status', $result);
     }
 
     private function persist(Request $request, Olt $olt): RedirectResponse
@@ -122,7 +126,7 @@ class OltController extends Controller
 
         $olt->fill($data)->save();
 
-        return redirect()->route('olts.index')
+        return redirect()->route('olts.index', ['olt' => $olt->id])
             ->with('status', 'Data OLT '.$olt->name.' disimpan. Koneksi SNMP belum diuji.');
     }
 }

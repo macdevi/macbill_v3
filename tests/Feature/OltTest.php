@@ -11,7 +11,7 @@ test('tamu diarahkan ke halaman login', function () {
 });
 
 test('admin dapat menyimpan OLT dan community terenkripsi', function () {
-    $this->actingAs(User::factory()->create())
+    $response = $this->actingAs(User::factory()->create())
         ->post('/olts', [
             'name' => 'OLT Pusat',
             'vendor' => 'hsgq',
@@ -20,10 +20,11 @@ test('admin dapat menyimpan OLT dan community terenkripsi', function () {
             'snmp_version' => '2c',
             'snmp_community' => 'rahasia-test',
             'pon_ports' => 8,
-        ])
-        ->assertRedirect(route('olts.index'));
+        ]);
 
     $olt = Olt::query()->firstOrFail();
+
+    $response->assertRedirect(route('olts.index', ['olt' => $olt->id]));
 
     expect($olt->snmp_community)->toBe('rahasia-test')
         ->and(DB::table('olts')->value('snmp_community'))->not->toBe('rahasia-test');
@@ -65,6 +66,25 @@ test('cek status menyimpan hasil pembacaan SNMP di sesi', function () {
 
     $this->actingAs(User::factory()->create())
         ->post('/olts/'.$olt->id.'/status')
-        ->assertRedirect(route('olts.index'))
+        ->assertRedirect(route('olts.index', ['olt' => $olt->id]))
         ->assertSessionHas('olt_status.ok', true);
+});
+
+test('halaman OLT menampilkan tab untuk setiap OLT', function () {
+    foreach (['OLT Satu' => 'hsgq', 'OLT Dua' => 'cdata'] as $name => $vendor) {
+        Olt::query()->create([
+            'name' => $name,
+            'vendor' => $vendor,
+            'host' => '192.0.2.12',
+            'snmp_port' => 161,
+            'snmp_version' => '2c',
+            'snmp_community' => 'public-test',
+        ]);
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->get('/olts')
+        ->assertOk()
+        ->assertSee('OLT Satu')
+        ->assertSee('OLT Dua');
 });
