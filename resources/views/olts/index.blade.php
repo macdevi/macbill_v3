@@ -18,7 +18,7 @@
     <main class='router-page'>
         <div class='router-page-heading'>
             <h1>OLT</h1>
-            <p>Data OLT HSGQ, C-Data, dan Jo-Link. Pemantauan membaca SNMP standar saja.</p>
+            <p>Data OLT HSGQ, C-Data, dan Jo-Link. Cek status membaca SNMP standar. Daftar ONU dan redaman baru tersedia untuk HSGQ.</p>
         </div>
 
         @if (session('status'))
@@ -122,6 +122,7 @@
                         <div class='router-list-title'>
                             <h3>{{ $olt->name }}</h3>
                             <div class='router-item-actions'>
+                                <a class='rm-button' href='{{ route('olts.onus', $olt) }}'>Daftar ONU</a>
                                 <a class='rm-button' href='{{ route('olts.index', ['edit' => $olt->id]) }}'>Edit</a>
                                 <form method='POST' action='{{ route('olts.destroy', $olt) }}'
                                     onsubmit='return confirm("Hapus data OLT ini dari aplikasi?")'>
@@ -171,7 +172,7 @@
                                             <span>{{ $port['name'] }}: {{ $port['up'] ? 'up' : 'down' }}</span>
                                         @endforeach
                                     </div>
-                                    <p>Hasil pemeriksaan sesaat. Status ONU dan redaman per pelanggan belum tersedia.</p>
+                                    <p>Hasil pemeriksaan sesaat. Untuk status ONU dan redaman, buka Daftar ONU (HSGQ).</p>
                                 @else
                                     <p>{{ $olive['message'] }}</p>
                                 @endif
