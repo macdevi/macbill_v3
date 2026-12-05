@@ -74,9 +74,26 @@ class OltSnmpReader
         return $olt->host.':'.$olt->snmp_port;
     }
 
-    private function get(Olt $olt, string $oid): string
+    /**
+     * @return non-empty-string
+     */
+    private function community(Olt $olt): string
     {
         $community = (string) $olt->snmp_community;
+
+        if ($community === '') {
+            throw new RuntimeException('Community SNMP belum diisi.');
+        }
+
+        return $community;
+    }
+
+    /**
+     * @param  non-empty-string  $oid
+     */
+    private function get(Olt $olt, string $oid): string
+    {
+        $community = $this->community($olt);
 
         $value = $olt->snmp_version === '1'
             ? snmpget($this->target($olt), $community, $oid, self::TIMEOUT_US, self::RETRIES)
@@ -90,11 +107,12 @@ class OltSnmpReader
     }
 
     /**
+     * @param  non-empty-string  $oid
      * @return array<string, string>
      */
     private function walk(Olt $olt, string $oid): array
     {
-        $community = (string) $olt->snmp_community;
+        $community = $this->community($olt);
 
         $rows = $olt->snmp_version === '1'
             ? snmprealwalk($this->target($olt), $community, $oid, self::TIMEOUT_US, self::RETRIES)
