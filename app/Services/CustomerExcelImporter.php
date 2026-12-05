@@ -160,15 +160,20 @@ class CustomerExcelImporter
             ->with(['routers' => fn ($q) => $q->select('network_routers.id')])
             ->get();
 
+        $visible = Customer::query()->pluck('id')->flip()->all();
         $existing = [];
         foreach (
-            Customer::withoutGlobalScopes()->get(['network_router_id', 'pppoe_username', 'static_ip']) as $c
+            Customer::withoutGlobalScopes()->get([
+                'id', 'network_router_id', 'internet_package_id', 'pppoe_username', 'static_ip',
+                'name', 'whatsapp', 'address', 'service_status', 'invoice_day',
+                'price_mode', 'custom_monthly_price', 'tax_enabled',
+            ]) as $c
         ) {
             if ($c->pppoe_username !== null) {
-                $existing[$this->key($c->network_router_id, 'pppoe', $c->pppoe_username)] = true;
+                $existing[$this->key($c->network_router_id, 'pppoe', $c->pppoe_username)] = $c;
             }
             if ($c->static_ip !== null) {
-                $existing[$this->key($c->network_router_id, 'static', $c->static_ip)] = true;
+                $existing[$this->key($c->network_router_id, 'static', $c->static_ip)] = $c;
             }
         }
 
@@ -218,6 +223,7 @@ class CustomerExcelImporter
             }
 
             $taxText = trim($v[12]);
+            $taxBlank = $taxText === '';
             $taxEnabled = (bool) $settings->default_tax_enabled;
 
             if ($taxText !== '') {
@@ -308,6 +314,68 @@ class CustomerExcelImporter
                 $fileCounts[$key] = ($fileCounts[$key] ?? 0) + 1;
             }
 
+            $current = $key !== null ? ($existing[$key] ?? null) : null;
+            $changes = [];
+            $updateData = [];
+            if ($current !== null && $package) {
+                $add = function (string $label, $old, $new, array $set) use (&$changes, &$updateData) {
+                    $changes[] = ['label' => $label, 'old' => (string) $old, 'new' => (string) $new];
+                    $updateData = array_merge($updateData, $set);
+                };
+
+                if ($current->service_status === 'pending') {
+                    $errors[] = 'Pelanggan menunggu aktivasi router. Selesaikan lewat menu Pasang Baru.';
+                }
+                if ((int) $current->internet_package_id !== (int) $package->id) {
+                    $errors[] = 'Paket tidak bisa diubah lewat Excel. Ubah lewat menu Edit pelanggan.';
+                }
+
+                if ($data['name'] !== $current->name) {
+                    $add('Nama', $current->name, $data['name'], ['name' => $data['name']]);
+                }
+                if ((string) $data['whatsapp'] !== (string) $current->whatsapp) {
+                    $add('WhatsApp', $current->whatsapp, $data['whatsapp'], ['whatsapp' => $data['whatsapp']]);
+                }
+                if ((string) $data['address'] !== (string) $current->address) {
+                    $add('Alamat', $current->address, $data['address'], ['address' => $data['address']]);
+                }
+                if ($status !== '' && $status !== $current->service_status) {
+                    $add('Status layanan', $current->service_status, $status, ['service_status' => $status]);
+                }
+
+                $newDay = $invoiceDay === null ? null : (int) $invoiceDay;
+                $oldDay = $current->invoice_day === null ? null : (int) $current->invoice_day;
+                $dayChanged = $newDay === null
+                    ? $oldDay !== null
+                    : ! ($oldDay === null && $newDay === (int) $settings->default_invoice_day)
+                        && $newDay !== $oldDay;
+                if ($dayChanged) {
+                    $add(
+                        'Tanggal tagihan',
+                        $oldDay ?? 'Ikuti bawaan',
+                        $newDay ?? 'Ikuti bawaan',
+                        ['invoice_day' => $newDay, 'due_day' => $newDay]
+                    );
+                }
+
+                $newCustom = $custom === '' ? null : $custom;
+                $oldCustom = $current->price_mode === 'custom'
+                    ? (string) $current->custom_monthly_price : null;
+                if ((string) $newCustom !== (string) $oldCustom) {
+                    $add('Harga khusus', $oldCustom ?? 'Ikuti paket', $newCustom ?? 'Ikuti paket', [
+                        'price_mode' => $newCustom === null ? 'package' : 'custom',
+                        'custom_monthly_price' => $newCustom === null ? null : (int) $newCustom,
+                    ]);
+                }
+
+                $newTax = $taxBlank ? (bool) $current->tax_enabled : $taxEnabled;
+                if ($newTax !== (bool) $current->tax_enabled) {
+                    $add('Pajak', $current->tax_enabled ? 'Ya' : 'Tidak', $newTax ? 'Ya' : 'Tidak', [
+                        'tax_enabled' => $newTax,
+                    ]);
+                }
+            }
+
             $quote = null;
             if ($errors === []) {
                 $data['invoice_day'] = $invoiceDay === null ? null : (int) $invoiceDay;
@@ -333,6 +401,10 @@ class CustomerExcelImporter
                 'package_name' => $packageName,
                 'errors' => array_values(array_unique($errors)),
                 'duplicate' => $key !== null && isset($existing[$key]),
+                'customer_id' => $current?->id,
+                'changes' => $changes,
+                'update_data' => $updateData,
+                'visible' => $current !== null && isset($visible[$current->id]),
                 'key' => $key,
                 'quote' => $quote,
                 'tax_percent' => CustomerExcelWorkbook::percent(
@@ -341,6 +413,7 @@ class CustomerExcelImporter
                 'effective_day' => $invoiceDay ?? $settings->default_invoice_day,
                 'signature' => hash('sha256', serialize([
                     $data, $quote, $fingerprint,
+                    $updateData, $current?->getAttributes(),
                     $invoiceDay ?? $settings->default_invoice_day,
                     $taxEnabled ? [
                         $settings->tax_name, $settings->tax_mode, $settings->tax_rate_bps,
@@ -354,6 +427,8 @@ class CustomerExcelImporter
                 $row['errors'][] = 'Identitas berulang dalam file. Sisakan satu baris.';
             }
             $row['ready'] = ! $row['duplicate'] && $row['errors'] === [];
+            $row['can_update'] = $row['duplicate'] && $row['visible']
+                && $row['changes'] !== [] && $row['errors'] === [];
         }
         unset($row);
 

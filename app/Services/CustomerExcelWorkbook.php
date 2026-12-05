@@ -217,7 +217,7 @@ class CustomerExcelWorkbook
             'Metode Include/Exclude mengikuti Pengaturan. Tidak ada tarif pajak khusus per pelanggan pada file ini.',
             'Export menampilkan tanggal tagihan efektif. Jika diimport sebagai data baru, angka tersebut menjadi tanggal khusus.',
             'Daftar router/paket adalah salinan saat file dibuat. Unduh template baru bila data billing berubah.',
-            'Import hanya menambah pelanggan baru; data yang sudah ada tidak diperbarui diam-diam.',
+            'Import menambah pelanggan baru. Pelanggan lama (router dan username/IP sama) hanya diperbarui untuk Nama, WhatsApp, Alamat, Status layanan, Harga khusus, Pajak, dan Tanggal tagihan, setelah dipilih di preview. Router, Paket, dan Username/IP tidak bisa diubah lewat Excel.',
             'File export berisi password terbaca. Simpan dengan aman dan jangan masukkan ke repositori.',
         ];
 

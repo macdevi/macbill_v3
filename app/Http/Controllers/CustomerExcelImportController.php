@@ -12,6 +12,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CustomerExcelImportController extends Controller
 {
@@ -94,18 +95,20 @@ class CustomerExcelImportController extends Controller
         }
 
         $display = [];
-        $summary = ['ready' => 0, 'duplicate' => 0, 'invalid' => 0];
+        $summary = ['ready' => 0, 'update' => 0, 'duplicate' => 0, 'invalid' => 0];
 
         foreach ($review as $i => $row) {
             if (
-                $row['ready'] &&
+                ($row['ready'] || $row['can_update']) &&
                 ! hash_equals($payload['signatures'][$i], $row['signature'])
             ) {
                 $row['ready'] = false;
+                $row['can_update'] = false;
                 $row['errors'][] = 'Pengaturan/router/paket berubah sejak unggah. Buat preview baru.';
             }
 
-            $category = $row['duplicate'] ? 'duplicate' : ($row['ready'] ? 'ready' : 'invalid');
+            $category = $row['can_update'] ? 'update'
+                : ($row['duplicate'] ? 'duplicate' : ($row['ready'] ? 'ready' : 'invalid'));
             $summary[$category]++;
 
             $record = $row['data'];
@@ -126,6 +129,8 @@ class CustomerExcelImportController extends Controller
                 'errors' => $row['errors'],
                 'duplicate' => $row['duplicate'],
                 'ready' => $row['ready'],
+                'can_update' => $row['can_update'],
+                'changes' => $row['changes'],
             ];
         }
 
@@ -145,7 +150,11 @@ class CustomerExcelImportController extends Controller
     public function commit(Request $request, string $batch, CustomerExcelImporter $importer)
     {
         $data = $request->validate([
-            'selected' => ['required', 'array', 'min:1', 'max:50'],
+            'select_all' => ['nullable', 'boolean'],
+            'selected' => [
+                $request->boolean('select_all') ? 'nullable' : 'required',
+                'array', 'min:1', 'max:50',
+            ],
             'selected.*' => ['required', 'integer', 'min:0', 'max:999', 'distinct'],
         ], [
             'selected.required' => 'Pilih minimal satu baris siap import.',
@@ -168,14 +177,49 @@ class CustomerExcelImportController extends Controller
                 $review = $importer->review($payload['rows'], $payload['started_at']);
                 $created = 0;
                 $skipped = 0;
+                $updated = 0;
+                $blocked = [];
 
-                foreach ($data['selected'] as $index) {
+                $indexes = $request->boolean('select_all')
+                    ? array_keys(array_filter(
+                        $review,
+                        fn ($r, $i) => ($r['ready'] || $r['can_update'])
+                            && isset($payload['signatures'][$i])
+                            && hash_equals($payload['signatures'][$i], $r['signature']),
+                        ARRAY_FILTER_USE_BOTH
+                    ))
+                    : $data['selected'];
+
+                foreach ($indexes as $index) {
                     $index = (int) $index;
                     if (! isset($review[$index])) {
                         throw new \RuntimeException('Invalid row');
                     }
 
                     $row = $review[$index];
+                    if ($row['duplicate'] && $row['can_update']) {
+                        if (! hash_equals($payload['signatures'][$index], $row['signature'])) {
+                            throw new \RuntimeException('Review changed');
+                        }
+
+                        $target = Customer::find($row['customer_id']);
+                        if (! $target) {
+                            $skipped++;
+
+                            continue;
+                        }
+
+                        try {
+                            $target->fill($row['update_data']);
+                            $target->save();
+                            $updated++;
+                        } catch (ValidationException $e) {
+                            $blocked[] = $row['data']['name'].': '.collect($e->errors())->flatten()->first();
+                        }
+
+                        continue;
+                    }
+
                     if ($row['duplicate']) {
                         $skipped++;
 
@@ -195,7 +239,7 @@ class CustomerExcelImportController extends Controller
                     $created++;
                 }
 
-                return compact('created', 'skipped');
+                return compact('created', 'updated', 'skipped', 'blocked');
             });
         } catch (\DomainException $e) {
             return back()->withErrors(['import' => $e->getMessage()]);
@@ -208,9 +252,11 @@ class CustomerExcelImportController extends Controller
         return redirect()->route('customer-excel-import.show', [
             'batch' => $batch,
             'page' => max(1, (int) $request->query('page', 1)),
+        ])->withErrors($result['blocked'] === [] ? [] : [
+            'import' => 'Tidak bisa diperbarui: '.implode('; ', $result['blocked']),
         ])->with(
             'status',
-            $result['created'].' pelanggan ditambahkan, '.$result['skipped'].
+            $result['created'].' pelanggan ditambahkan, '.$result['updated'].' diperbarui, '.$result['skipped'].
             ' duplikat dilewati. Tidak ada perubahan MikroTik atau penerbitan invoice.'
         );
     }

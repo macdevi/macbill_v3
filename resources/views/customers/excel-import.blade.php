@@ -36,7 +36,7 @@
 
 <main class="customer-page" style="max-width:950px">
     <div class="customer-heading">
-        <div><h1>Import Excel</h1><p>Unggah, periksa, lalu simpan pelanggan baru.</p></div>
+        <div><h1>Import Excel</h1><p>Unggah, periksa, lalu simpan pelanggan baru atau perubahan data pelanggan lama.</p></div>
     </div>
 
     @if(session('status'))
@@ -95,6 +95,7 @@
 
         <div class="ei-summary">
             <span>Siap: {{ $summary['ready'] }}</span>
+            <span>Akan diperbarui: {{ $summary['update'] }}</span>
             <span>Duplikat: {{ $summary['duplicate'] }}</span>
             <span>Perlu diperbaiki: {{ $summary['invalid'] }}</span>
         </div>
@@ -107,14 +108,21 @@
                     <input type="checkbox" id="ei-all">
                     Pilih semua baris siap di halaman ini
                 </label>
-                <span class="cu-muted"><span id="ei-count">0</span> dipilih</span>
+                @if(($summary['ready'] + $summary['update']) > 0)
+                    <label class="ei-select-all">
+                        <input type="checkbox" id="ei-all-pages" name="select_all" value="1"
+                            data-total="{{ $summary['ready'] + $summary['update'] }}">
+                        Pilih semua {{ $summary['ready'] + $summary['update'] }} baris siap di semua halaman
+                    </label>
+                    @endif
+                    <span class="cu-muted"><span id="ei-count">0</span> dipilih</span>
             </div>
 
             @foreach($rows as $row)
                 <article class="ei-panel ei-row">
                     <input class="ei-pick" type="checkbox" name="selected[]"
                         id="ei-row-{{ $row['index'] }}" value="{{ $row['index'] }}"
-                        @disabled(!$row['ready'])>
+                        @disabled(!($row['ready'] || $row['can_update']))>
                     <div class="ei-body">
                         <label class="ei-name" for="ei-row-{{ $row['index'] }}">
                             {{ $row['name'] ?: 'Nama belum diisi' }}
@@ -130,8 +138,10 @@
                             Tanggal tagihan: {{ $row['day'] ?: 'Belum diatur' }} ·
                             Status: {{ $row['status'] === 'active' ? 'Aktif' : ($row['status'] === 'stopped' ? 'Berhenti' : 'Belum valid') }}
                         </div>
-                        @if($row['duplicate'])
-                            <p class="cu-help">Sudah terdaftar pada router yang sama. Dilewati, data lama tidak diubah.</p>
+                        @if($row['can_update'])
+                            <p class="cu-help">Akan diperbarui: @foreach($row['changes'] as $chg){{ $chg['label'] }} ({{ $chg['old'] }} menjadi {{ $chg['new'] }}){{ $loop->last ? '' : ', ' }}@endforeach</p>
+                        @elseif($row['duplicate'])
+                            <p class="cu-help">Sudah terdaftar pada router yang sama dan tidak ada perubahan yang bisa diterapkan. Dilewati.</p>
                         @endif
                         @if($row['errors'])
                             <ul class="ei-errors">
@@ -143,7 +153,7 @@
             @endforeach
 
             <div class="ei-toolbar">
-                <span class="cu-muted">Hanya baris terpilih pada halaman ini yang disimpan.</span>
+                <span class="cu-muted">Tanpa opsi "semua halaman", hanya baris terpilih pada halaman ini yang disimpan.</span>
                 <button id="ei-save" class="cu-button cu-primary" type="submit" disabled>Import baris terpilih</button>
             </div>
         </form>
@@ -162,6 +172,6 @@
 
 @include('partials.billing-launcher')
 <script src="{{ asset('js/billing-launcher.js') }}?v={{ filemtime(public_path('js/billing-launcher.js')) }}" defer></script>
-<script src="{{ asset('js/billing-excel-import.js') }}?v=1" defer></script>
+<script src="{{ asset('js/billing-excel-import.js') }}?v={{ filemtime(public_path('js/billing-excel-import.js')) }}" defer></script>
 </body>
 </html>
