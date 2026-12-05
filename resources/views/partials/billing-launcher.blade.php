@@ -57,6 +57,13 @@
             'icon' => 'M7 11V4 M17 11V4 M6 11h12a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z M7 16h.01 M11 16h.01 M17 16h.01',
         ],
         [
+            'label' => 'OLT',
+            'route' => 'olts.index',
+            'match' => 'olts.*',
+            'gate' => 'manage-system',
+            'icon' => 'M4 5h16v5H4z M4 14h16v5H4z M8 7.5h.01 M8 16.5h.01 M12 7.5h4 M12 16.5h4',
+        ],
+        [
             'label' => 'Pengguna',
             'route' => 'users.index',
             'match' => 'users.*',
@@ -90,6 +97,7 @@
         'Titip Saldo' => '#4ade80',
         'Pasang Baru' => '#34d399',
         'Router MikroTik' => '#fb923c',
+        'OLT' => '#f472b6',
         'Pengguna' => '#e879f9',
         'Pengaturan' => '#94a3b8',
         'Wilayah' => '#2dd4bf',
