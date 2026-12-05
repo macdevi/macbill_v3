@@ -1,9 +1,14 @@
+@php
+    $statusResult = session('olt_status');
+    $dialogOpen = in_array(old('_dialog'), ['olt-edit', 'olt-create'], true) ? old('_dialog') : null;
+@endphp
 <!DOCTYPE html>
 <html lang='id'>
 <head>
     @include('partials.favicon')
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <meta name='csrf-token' content='{{ csrf_token() }}'>
     <title>OLT | Tagihan dan Management Jaringan</title>
     <link rel='stylesheet' href='{{ asset('css/billing-routers.css') }}?v=1795252022983102024'>
     <link id='billing-theme-css' rel='stylesheet' href='{{ asset('css/billing-theme.css') }}?v=1795252022983102024'>
@@ -11,6 +16,37 @@
     <link rel='stylesheet' href='{{ asset('css/billing-page-header.css') }}?v=1795252767952418476'>
     <link rel='stylesheet' href='{{ asset('css/billing-launcher.css') }}?v={{ filemtime(public_path('css/billing-launcher.css')) }}'>
     <link rel='stylesheet' href='{{ asset('css/billing-network-header.css') }}?v=1795253999346304957'>
+    <style>
+        .olt-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+        .olt-tab { padding: 8px 14px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; text-decoration: none; color: inherit; }
+        .olt-tab small { opacity: 0.65; margin-left: 6px; }
+        .olt-tab.is-active { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); font-weight: 600; }
+        .olt-gear { font-size: 18px; line-height: 1; }
+        .olt-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: 12px; background: Canvas; color: CanvasText; }
+        .olt-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+        .olt-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .olt-dialog-actions form { margin: 0; }
+        .onu-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+        .onu-card { border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 10px; padding: 10px 12px; }
+        .onu-card strong { display: block; font-size: 22px; }
+        .onu-card span { font-size: 12px; opacity: 0.7; }
+        .onu-text-ok { color: #1f9d55; }
+        .onu-text-bad { color: #d6293e; }
+        .onu-text-warn { color: #b97800; }
+        .onu-pons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+        .onu-pons a { padding: 4px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 8px; text-decoration: none; color: inherit; font-size: 13px; }
+        .onu-pons a.is-active { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); font-weight: 600; }
+        .onu-table-wrap { overflow-x: auto; }
+        .onu-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .onu-table th, .onu-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(128, 128, 128, 0.25); white-space: nowrap; }
+        .onu-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .onu-online, .onu-rx-ok { background: rgba(34, 160, 90, 0.16); color: #1f9d55; }
+        .onu-offline, .onu-rx-bad { background: rgba(220, 53, 69, 0.16); color: #d6293e; }
+        .onu-rx-warn { background: rgba(240, 160, 20, 0.18); color: #b97800; }
+        .onu-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
+        .onu-filter input, .onu-filter select { width: auto; min-width: 140px; }
+        #onu-sync-status.is-error { color: #d6293e; }
+    </style>
 </head>
 <body>
     @include('partials.billing-page-header', ['headerTitle' => 'OLT'])
@@ -18,178 +54,268 @@
     <main class='router-page'>
         <div class='router-page-heading'>
             <h1>OLT</h1>
-            <p>Data OLT HSGQ, C-Data, dan Jo-Link. Cek status membaca SNMP standar. Daftar ONU dan redaman baru tersedia untuk HSGQ.</p>
+            <p>Pilih OLT pada tab. Daftar ONU HSGQ diperbarui otomatis tiap 1 menit selama halaman ini terbuka. Pengaturan koneksi ada di ikon gear.</p>
         </div>
 
         @if (session('status'))
             <div class='router-notice' role='status'>{{ session('status') }}</div>
         @endif
 
-        @if ($errors->any())
-            <div class='router-error' role='alert'>
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+        <nav class='olt-tabs' aria-label='Daftar OLT'>
+            @foreach ($olts as $item)
+                @php($isActive = $active && (int) $item->id === (int) $active->id)
+                <a class='olt-tab {{ $isActive ? 'is-active' : '' }}' href='{{ route('olts.index', ['olt' => $item->id]) }}' @if ($isActive) aria-current='page' @endif>
+                    {{ $item->name }}<small>{{ \App\Models\Olt::VENDORS[$item->vendor] ?? $item->vendor }}</small>
+                </a>
+            @endforeach
+            <button type='button' class='rm-button' data-open='olt-create'>+ OLT</button>
+        </nav>
+
+        @if ($active)
+            <section class='router-card'>
+                <div class='router-card-heading'>
+                    <div>
+                        <h2>{{ $active->name }}</h2>
+                        <p class='router-address'>{{ $active->host }} &middot; UDP {{ $active->snmp_port }}</p>
+                    </div>
+                    <div class='router-item-actions'>
+                        @if ($onu)
+                            <button type='button' class='rm-button' id='onu-sync-now'>Sinkron sekarang</button>
+                        @endif
+                        <button type='button' class='rm-button olt-gear' data-open='olt-edit' aria-label='Pengaturan OLT' title='Pengaturan OLT'>&#9881;</button>
+                    </div>
+                </div>
+
+                <div class='router-tags'>
+                    <span>{{ \App\Models\Olt::VENDORS[$active->vendor] ?? $active->vendor }}</span>
+                    <span>SNMP v{{ $active->snmp_version }}</span>
+                    @if ($active->pon_ports)
+                        <span>{{ $active->pon_ports }} PON</span>
+                    @endif
+                    @if ($active->wilayah)
+                        <span>{{ $active->wilayah->name }}</span>
+                    @endif
+                </div>
+
+                @if ($statusResult && (int) $statusResult['olt_id'] === (int) $active->id)
+                    <div class='router-test-result {{ $statusResult['ok'] ? 'is-success' : 'is-failed' }}' role='status'>
+                        <div class='router-test-result-heading'>
+                            <strong>{{ $statusResult['ok'] ? 'Koneksi terbaca' : 'Koneksi belum berhasil' }}</strong>
+                            <time datetime='{{ $statusResult['checked_at'] }}'>
+                                {{ \Illuminate\Support\Carbon::parse($statusResult['checked_at'])->format('d/m/Y H:i:s T') }}
+                            </time>
+                        </div>
+
+                        @if ($statusResult['ok'])
+                            @php($ports = collect($statusResult['interfaces']))
+                            <dl class='router-test-data'>
+                                <div><dt>Nama</dt><dd>{{ $statusResult['name'] }}</dd></div>
+                                <div><dt>Uptime</dt><dd>{{ $statusResult['uptime'] }}</dd></div>
+                                <div><dt>Port aktif</dt><dd>{{ $ports->where('up', true)->count() }} dari {{ $ports->count() }}</dd></div>
+                            </dl>
+                            <p>{{ $statusResult['description'] }}</p>
+                        @else
+                            <p>{{ $statusResult['message'] }}</p>
+                        @endif
+                    </div>
+                @endif
+
+                @if ($onu)
+                    <p id='onu-sync-status' class='router-test-hint' aria-live='polite'>Hanya membaca data lewat SNMP.</p>
+
+                    <form class='onu-filter' method='GET' action='{{ route('olts.index') }}'>
+                        <input type='hidden' name='olt' value='{{ $active->id }}'>
+                        @if ($onu['filters']['pon'] > 0)
+                            <input type='hidden' name='pon' value='{{ $onu['filters']['pon'] }}'>
+                        @endif
+                        <div>
+                            <label for='onu-q'>Cari nama atau MAC</label>
+                            <input id='onu-q' name='q' value='{{ $onu['filters']['q'] }}' autocapitalize='none' spellcheck='false'>
+                        </div>
+                        <div>
+                            <label for='onu-status'>Status</label>
+                            <select id='onu-status' name='status'>
+                                <option value=''>Semua</option>
+                                <option value='online' @selected($onu['filters']['status'] === 'online')>Online</option>
+                                <option value='offline' @selected($onu['filters']['status'] === 'offline')>Tidak online</option>
+                            </select>
+                        </div>
+                        <button type='submit' class='rm-button'>Terapkan</button>
+                    </form>
+
+                    <div id='onu-live'
+                        data-sync-url='{{ route('olts.onus.sync', $active) }}'
+                        data-table-url='{{ route('olts.onus.table', $active) }}'>
+                        @include('olts._onu-live', $onu)
+                    </div>
+                @else
+                    <div class='router-empty'>
+                        <h3>Daftar ONU belum tersedia</h3>
+                        <p>Pembacaan ONU baru tersedia untuk OLT HSGQ. Pengaturan koneksi tetap bisa diubah lewat ikon gear.</p>
+                    </div>
+                @endif
+            </section>
+
+            <dialog id='olt-edit' class='olt-dialog' aria-labelledby='olt-edit-title'>
+                <div class='router-card'>
+                    <div class='router-card-heading'>
+                        <h2 id='olt-edit-title'>Pengaturan {{ $active->name }}</h2>
+                        <button type='button' class='rm-button' data-close>Tutup</button>
+                    </div>
+
+                    @include('olts._form', ['dialogId' => 'olt-edit', 'olt' => $active, 'areas' => $areas])
+
+                    <div class='olt-dialog-actions'>
+                        <form method='POST' action='{{ route('olts.status', $active) }}'>
+                            @csrf
+                            <button type='submit' class='rm-button'>Uji koneksi</button>
+                        </form>
+                        <form method='POST' action='{{ route('olts.destroy', $active) }}' data-confirm='Hapus data OLT ini dari aplikasi?'>
+                            @csrf
+                            @method('DELETE')
+                            <button type='submit' class='rm-button rm-danger'>Hapus OLT</button>
+                        </form>
+                    </div>
+                </div>
+            </dialog>
+        @else
+            <div class='router-empty'>
+                <h3>Belum ada OLT</h3>
+                <p>Tekan tombol + OLT untuk menambahkan OLT pertama.</p>
             </div>
         @endif
 
-        <div class='router-layout router-list-only'>
-            <section class='router-card'>
+        <dialog id='olt-create' class='olt-dialog' aria-labelledby='olt-create-title'>
+            <div class='router-card'>
                 <div class='router-card-heading'>
-                    <h2>{{ $editing ? 'Edit OLT' : 'Tambah OLT' }}</h2>
-                    @if ($editing)
-                        <a class='rm-button' href='{{ route('olts.index') }}'>Batal edit</a>
-                    @endif
+                    <h2 id='olt-create-title'>Tambah OLT</h2>
+                    <button type='button' class='rm-button' data-close>Tutup</button>
                 </div>
 
-                <form method='POST' action='{{ $editing ? route('olts.update', $editing) : route('olts.store') }}'>
-                    @csrf
-                    @if ($editing)
-                        @method('PUT')
-                    @endif
-
-                    <label for='olt-name'>Nama OLT</label>
-                    <input id='olt-name' name='name' required maxlength='100'
-                        value='{{ old('name', $editing?->name) }}' placeholder='OLT Pusat'>
-
-                    <label for='olt-vendor'>Merek</label>
-                    <select id='olt-vendor' name='vendor' required>
-                        @foreach (\App\Models\Olt::VENDORS as $key => $label)
-                            <option value='{{ $key }}' @selected(old('vendor', $editing?->vendor) === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-
-                    <div class='router-form-row'>
-                        <div>
-                            <label for='olt-host'>IP / hostname</label>
-                            <input id='olt-host' name='host' required maxlength='253'
-                                value='{{ old('host', $editing?->host) }}'
-                                autocapitalize='none' spellcheck='false'>
-                        </div>
-                        <div>
-                            <label for='olt-port'>Port SNMP (UDP)</label>
-                            <input id='olt-port' name='snmp_port' type='number' min='1' max='65535' required
-                                value='{{ old('snmp_port', $editing?->snmp_port ?? 161) }}'>
-                        </div>
-                    </div>
-
-                    <div class='router-form-row'>
-                        <div>
-                            <label for='olt-version'>Versi SNMP</label>
-                            <select id='olt-version' name='snmp_version'>
-                                <option value='2c' @selected(old('snmp_version', $editing?->snmp_version ?? '2c') === '2c')>v2c</option>
-                                <option value='1' @selected(old('snmp_version', $editing?->snmp_version) === '1')>v1</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for='olt-pon'>Jumlah port PON <span>(opsional)</span></label>
-                            <input id='olt-pon' name='pon_ports' type='number' min='1' max='128'
-                                value='{{ old('pon_ports', $editing?->pon_ports) }}'>
-                        </div>
-                    </div>
-
-                    <label for='olt-community'>Community SNMP <span>{{ $editing ? '(kosongkan jika tidak diganti)' : '' }}</span></label>
-                    <input id='olt-community' name='snmp_community' type='password' maxlength='255'
-                        autocomplete='new-password' @required(! $editing)>
-
-                    <label for='olt-wilayah'>Wilayah</label>
-                    <select id='olt-wilayah' name='wilayah_id'>
-                        <option value=''>Tanpa wilayah</option>
-                        @foreach ($areas as $area)
-                            <option value='{{ $area->id }}' @selected((int) old('wilayah_id', $editing?->wilayah_id) === $area->id)>{{ $area->name }}</option>
-                        @endforeach
-                    </select>
-
-                    <div class='router-modal-actions'>
-                        <button class='router-save' type='submit'>Simpan OLT</button>
-                    </div>
-                    <p class='router-help'>Menyimpan tidak menghubungi perangkat. Community disimpan terenkripsi.</p>
-                </form>
-            </section>
-
-            <section class='router-card'>
-                <div class='router-card-heading'>
-                    <h2>Daftar OLT</h2>
-                    <span>{{ $olts->count() }} perangkat</span>
-                </div>
-
-                @php($olive = session('olt_status'))
-
-                @forelse ($olts as $olt)
-                    <article class='router-list-item'>
-                        <div class='router-list-title'>
-                            <h3>{{ $olt->name }}</h3>
-                            <div class='router-item-actions'>
-                                <a class='rm-button' href='{{ route('olts.onus', $olt) }}'>Daftar ONU</a>
-                                <a class='rm-button' href='{{ route('olts.index', ['edit' => $olt->id]) }}'>Edit</a>
-                                <form method='POST' action='{{ route('olts.destroy', $olt) }}'
-                                    onsubmit='return confirm("Hapus data OLT ini dari aplikasi?")'>
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type='submit' class='rm-button rm-danger'>Hapus</button>
-                                </form>
-                            </div>
-                        </div>
-                        <p class='router-address'>{{ $olt->host }} &middot; UDP {{ $olt->snmp_port }}</p>
-                        <div class='router-tags'>
-                            <span>{{ \App\Models\Olt::VENDORS[$olt->vendor] ?? $olt->vendor }}</span>
-                            <span>SNMP v{{ $olt->snmp_version }}</span>
-                            @if ($olt->pon_ports)
-                                <span>{{ $olt->pon_ports }} PON</span>
-                            @endif
-                            @if ($olt->wilayah)
-                                <span>{{ $olt->wilayah->name }}</span>
-                            @endif
-                        </div>
-
-                        <form class='router-test-form' method='POST' action='{{ route('olts.status', $olt) }}'>
-                            @csrf
-                            <button type='submit' class='router-test-button'>Cek status</button>
-                            <span class='router-test-hint'>Hanya membaca data lewat SNMP</span>
-                        </form>
-
-                        @if ($olive && (int) $olive['olt_id'] === (int) $olt->id)
-                            <div class='router-test-result {{ $olive['ok'] ? 'is-success' : 'is-failed' }}' role='status'>
-                                <div class='router-test-result-heading'>
-                                    <strong>{{ $olive['ok'] ? 'Terbaca' : 'Belum berhasil' }}</strong>
-                                    <time datetime='{{ $olive['checked_at'] }}'>
-                                        {{ \Illuminate\Support\Carbon::parse($olive['checked_at'])->format('d/m/Y H:i:s T') }}
-                                    </time>
-                                </div>
-
-                                @if ($olive['ok'])
-                                    @php($ports = collect($olive['interfaces']))
-                                    <dl class='router-test-data'>
-                                        <div><dt>Nama</dt><dd>{{ $olive['name'] }}</dd></div>
-                                        <div><dt>Uptime</dt><dd>{{ $olive['uptime'] }}</dd></div>
-                                        <div><dt>Port aktif</dt><dd>{{ $ports->where('up', true)->count() }} dari {{ $ports->count() }}</dd></div>
-                                    </dl>
-                                    <p>{{ $olive['description'] }}</p>
-                                    <div class='router-tags'>
-                                        @foreach ($ports as $port)
-                                            <span>{{ $port['name'] }}: {{ $port['up'] ? 'up' : 'down' }}</span>
-                                        @endforeach
-                                    </div>
-                                    <p>Hasil pemeriksaan sesaat. Untuk status ONU dan redaman, buka Daftar ONU (HSGQ).</p>
-                                @else
-                                    <p>{{ $olive['message'] }}</p>
-                                @endif
-                            </div>
-                        @endif
-                    </article>
-                @empty
-                    <div class='router-empty'>
-                        <h3>Belum ada OLT</h3>
-                        <p>Isi formulir di atas untuk menambahkan OLT.</p>
-                    </div>
-                @endforelse
-            </section>
-        </div>
+                @include('olts._form', ['dialogId' => 'olt-create', 'olt' => null, 'areas' => $areas])
+            </div>
+        </dialog>
     </main>
 
     @include('partials.billing-launcher')
     <script src='{{ asset('js/billing-launcher.js') }}?v=1795253508806308910' defer></script>
+    <script>
+        (() => {
+            document.querySelectorAll('[data-open]').forEach((button) => {
+                button.addEventListener('click', () => document.getElementById(button.dataset.open)?.showModal());
+            });
+            document.querySelectorAll('[data-close]').forEach((button) => {
+                button.addEventListener('click', () => button.closest('dialog')?.close());
+            });
+            document.querySelectorAll('form[data-confirm]').forEach((form) => {
+                form.addEventListener('submit', (event) => {
+                    if (!window.confirm(form.dataset.confirm)) {
+                        event.preventDefault();
+                    }
+                });
+            });
+
+            const reopen = @json($dialogOpen);
+            if (reopen) {
+                document.getElementById(reopen)?.showModal();
+            }
+
+            const live = document.getElementById('onu-live');
+            if (!live) {
+                return;
+            }
+
+            const INTERVAL_MS = 60000;
+            const statusEl = document.getElementById('onu-sync-status');
+            const syncButton = document.getElementById('onu-sync-now');
+            const token = document.querySelector('meta[name="csrf-token"]').content;
+            let timer = null;
+            let running = false;
+
+            const setStatus = (text, isError) => {
+                statusEl.textContent = text;
+                statusEl.classList.toggle('is-error', Boolean(isError));
+            };
+
+            async function refresh(force) {
+                if (running || document.hidden) {
+                    return;
+                }
+                running = true;
+                if (syncButton) {
+                    syncButton.disabled = true;
+                }
+                setStatus('Menyinkronkan...', false);
+
+                try {
+                    const response = await fetch(live.dataset.syncUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: JSON.stringify({ force: Boolean(force) }),
+                    });
+                    const data = await response.json().catch(() => ({}));
+
+                    if (response.status === 429) {
+                        setStatus('Terlalu sering meminta sinkron. Coba lagi sebentar lagi.', true);
+                    } else if (!response.ok || data.ok === false) {
+                        setStatus(data.message || 'Sinkron gagal. Data sebelumnya tetap ditampilkan.', true);
+                    } else {
+                        setStatus(data.skipped ? 'Data sudah terbaru.' : data.message, false);
+                    }
+
+                    const table = await fetch(live.dataset.tableUrl + window.location.search, {
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (table.ok) {
+                        live.innerHTML = await table.text();
+                    }
+                } catch (error) {
+                    setStatus('Koneksi ke aplikasi terputus. Mencoba lagi pada siklus berikutnya.', true);
+                } finally {
+                    running = false;
+                    if (syncButton) {
+                        syncButton.disabled = false;
+                    }
+                }
+            }
+
+            function start() {
+                stop();
+                timer = window.setInterval(() => refresh(false), INTERVAL_MS);
+            }
+
+            function stop() {
+                if (timer !== null) {
+                    window.clearInterval(timer);
+                    timer = null;
+                }
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    stop();
+                } else {
+                    refresh(false);
+                    start();
+                }
+            });
+
+            if (syncButton) {
+                syncButton.addEventListener('click', () => refresh(true));
+            }
+
+            if (!document.hidden) {
+                refresh(false);
+                start();
+            }
+        })();
+    </script>
 </body>
 </html>
