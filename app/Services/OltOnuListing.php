@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Olt;
+use App\Models\OltOnu;
+use Illuminate\Http\Request;
+
+class OltOnuListing
+{
+    public const LIMIT = 500;
+
+    public const RX_BAD_BELOW = -27.0;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function for(Olt $olt, Request $request): array
+    {
+        $base = OltOnu::query()->where('olt_id', $olt->id);
+
+        $summary = [
+            'total' => (clone $base)->count(),
+            'online' => (clone $base)->where('status_code', OltOnu::STATUS_ONLINE)->count(),
+            'offline' => (clone $base)->where('status_code', OltOnu::STATUS_OFFLINE)->count(),
+            'rx_bad' => (clone $base)->whereNotNull('rx_power')
+                ->where('rx_power', '<', self::RX_BAD_BELOW)->count(),
+        ];
+
+        $ponPorts = (clone $base)->select('pon_port')->distinct()
+            ->orderBy('pon_port')->pluck('pon_port');
+
+        $query = (clone $base)->orderBy('pon_port')->orderBy('onu_number');
+
+        $pon = $request->integer('pon');
+        if ($pon > 0) {
+            $query->where('pon_port', $pon);
+        }
+
+        $status = $request->string('status')->toString();
+        if ($status === 'online') {
+            $query->where('status_code', OltOnu::STATUS_ONLINE);
+        } elseif ($status === 'offline') {
+            $query->where('status_code', OltOnu::STATUS_OFFLINE);
+        }
+
+        $search = trim($request->string('q')->toString());
+        if ($search !== '') {
+            $query->where(function ($where) use ($search): void {
+                $where->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('mac', 'like', '%'.$search.'%');
+            });
+        }
+
+        return [
+            'olt' => $olt,
+            'onus' => $query->limit(self::LIMIT)->get(),
+            'summary' => $summary,
+            'ponPorts' => $ponPorts,
+            'filters' => ['pon' => $pon, 'status' => $status, 'q' => $search],
+            'lastSync' => (clone $base)->max('synced_at'),
+            'limit' => self::LIMIT,
+        ];
+    }
+}

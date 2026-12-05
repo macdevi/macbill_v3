@@ -5,80 +5,103 @@ namespace App\Http\Controllers;
 use App\Models\Olt;
 use App\Models\OltOnu;
 use App\Services\HsgqOnuReader;
+use App\Services\OltOnuListing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
 class OltOnuController extends Controller
 {
-    private const LIMIT = 500;
+    private const MIN_INTERVAL_SECONDS = 30;
 
-    public function index(Request $request, Olt $olt): View
+    public function index(Olt $olt): RedirectResponse
     {
-        $base = OltOnu::query()->where('olt_id', $olt->id);
-
-        $summary = [
-            'total' => (clone $base)->count(),
-            'online' => (clone $base)->where('status_code', OltOnu::STATUS_ONLINE)->count(),
-            'offline' => (clone $base)->where('status_code', OltOnu::STATUS_OFFLINE)->count(),
-        ];
-
-        $ponPorts = (clone $base)->select('pon_port')->distinct()
-            ->orderBy('pon_port')->pluck('pon_port');
-
-        $query = (clone $base)->orderBy('pon_port')->orderBy('onu_number');
-
-        $pon = $request->integer('pon');
-        if ($pon > 0) {
-            $query->where('pon_port', $pon);
-        }
-
-        $status = (string) $request->query('status', '');
-        if ($status === 'online') {
-            $query->where('status_code', OltOnu::STATUS_ONLINE);
-        } elseif ($status === 'offline') {
-            $query->where('status_code', OltOnu::STATUS_OFFLINE);
-        }
-
-        $search = trim((string) $request->query('q', ''));
-        if ($search !== '') {
-            $query->where(function ($where) use ($search): void {
-                $where->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('mac', 'like', '%'.$search.'%');
-            });
-        }
-
-        return view('olts.onus', [
-            'olt' => $olt,
-            'onus' => $query->limit(self::LIMIT)->get(),
-            'summary' => $summary,
-            'ponPorts' => $ponPorts,
-            'filters' => ['pon' => $pon, 'status' => $status, 'q' => $search],
-            'lastSync' => (clone $base)->max('synced_at'),
-            'limit' => self::LIMIT,
-        ]);
+        return redirect()->route('olts.index', ['olt' => $olt->id]);
     }
 
-    public function sync(Olt $olt, HsgqOnuReader $reader): RedirectResponse
+    public function table(Request $request, Olt $olt, OltOnuListing $listing): View
     {
-        $back = redirect()->route('olts.onus', $olt);
+        return view('olts._onu-live', $listing->for($olt, $request));
+    }
 
+    public function sync(Request $request, Olt $olt, HsgqOnuReader $reader): JsonResponse
+    {
         if ($olt->vendor !== 'hsgq') {
-            return $back->with('onu_error', 'Pembacaan ONU baru tersedia untuk OLT HSGQ.');
+            return response()->json([
+                'ok' => false,
+                'message' => 'Pembacaan ONU baru tersedia untuk OLT HSGQ.',
+            ], 422);
+        }
+
+        if (! $request->boolean('force')) {
+            $last = $this->lastSync($olt);
+
+            if ($last !== null && $last->greaterThan(now()->subSeconds(self::MIN_INTERVAL_SECONDS))) {
+                return response()->json([
+                    'ok' => true,
+                    'skipped' => true,
+                    'message' => 'Data masih baru, OLT tidak dibaca ulang.',
+                ]);
+            }
+        }
+
+        $lock = Cache::lock('olt-onu-sync:'.$olt->id, 120);
+
+        if (! $lock->get()) {
+            return response()->json([
+                'ok' => true,
+                'skipped' => true,
+                'message' => 'Sinkronisasi sedang berjalan.',
+            ]);
         }
 
         try {
-            $rows = $reader->read($olt);
-        } catch (Throwable $ignored) {
-            return $back->with('onu_error', 'ONU belum dapat dibaca lewat SNMP. Periksa IP, port UDP, community, dan izin SNMP pada perangkat.');
+            try {
+                $rows = $reader->read($olt);
+            } catch (Throwable $ignored) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'ONU belum dapat dibaca lewat SNMP. Periksa IP, port UDP, community, dan izin SNMP. Data sebelumnya tetap ditampilkan.',
+                ], 502);
+            }
+
+            if ($rows === []) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Tidak ada ONU yang terbaca. Data sebelumnya tidak diubah.',
+                ], 502);
+            }
+
+            $this->persist($olt, $rows);
+        } finally {
+            $lock->release();
         }
 
-        if ($rows === []) {
-            return $back->with('onu_error', 'Tidak ada ONU yang terbaca. Data sebelumnya tidak diubah.');
-        }
+        return response()->json([
+            'ok' => true,
+            'skipped' => false,
+            'count' => count($rows),
+            'message' => count($rows).' ONU terbaca pukul '.now()->format('H:i:s').'.',
+        ]);
+    }
 
+    private function lastSync(Olt $olt): ?Carbon
+    {
+        $last = OltOnu::query()->where('olt_id', $olt->id)->max('synced_at');
+
+        return $last === null ? null : Carbon::parse($last);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function persist(Olt $olt, array $rows): void
+    {
         $now = now();
 
         DB::transaction(function () use ($olt, $rows, $now): void {
@@ -106,7 +129,5 @@ class OltOnuController extends Controller
                 })
                 ->delete();
         });
-
-        return $back->with('status', 'Sinkronisasi selesai: '.count($rows).' ONU terbaca.');
     }
 }
