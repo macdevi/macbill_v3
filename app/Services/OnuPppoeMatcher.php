@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Services;
+
+class OnuPppoeMatcher
+{
+    /** Caller ID PPPoE = MAC ONU dikurangi 8 (hitungan 48-bit). Terbukti pada dua ONU uji. */
+    public const EXPECTED_DELTA = -8;
+
+    public const STATUSES = ['cocok', 'perlu_cek', 'ambigu', 'tidak_ada', 'tanpa_mac'];
+
+    public static function normalizeMac(?string $mac): ?string
+    {
+        if ($mac === null) {
+            return null;
+        }
+
+        $hex = strtolower((string) preg_replace('/[^0-9a-fA-F]/', '', $mac));
+
+        return strlen($hex) === 12 ? $hex : null;
+    }
+
+    /**
+     * @param  array<int, array{id: mixed, mac: ?string, name: ?string}>  $onus
+     * @param  array<int, array{name: string, caller_id: string, address?: ?string, router?: ?string}>  $sessions
+     * @return array{rows: array<int, array<string, mixed>>, stats: array<string, int>, deltas: array<int, int>}
+     */
+    public function match(array $onus, array $sessions): array
+    {
+        $byMac = [];
+        $byPrefix = [];
+
+        foreach ($sessions as $session) {
+            $mac = self::normalizeMac($session['caller_id'] ?? null);
+            $name = (string) ($session['name'] ?? '');
+
+            if ($mac === null || $name === '') {
+                continue;
+            }
+
+            $info = [
+                'name' => $name,
+                'caller_id' => (string) $session['caller_id'],
+                'address' => $session['address'] ?? null,
+                'router' => $session['router'] ?? null,
+                'mac' => $mac,
+            ];
+
+            $byMac[$mac][$name] = $info;
+            $byPrefix[substr($mac, 0, 10)][$mac.'|'.$name] = $info;
+        }
+
+        $perPrefix = [];
+
+        foreach ($onus as $onu) {
+            $mac = self::normalizeMac($onu['mac'] ?? null);
+
+            if ($mac !== null) {
+                $prefix = substr($mac, 0, 10);
+                $perPrefix[$prefix] = ($perPrefix[$prefix] ?? 0) + 1;
+            }
+        }
+
+        $rows = [];
+        $stats = array_fill_keys(self::STATUSES, 0);
+        $deltas = [];
+
+        foreach ($onus as $onu) {
+            $mac = self::normalizeMac($onu['mac'] ?? null);
+
+            if ($mac === null) {
+                $row = $this->row($onu, 'tanpa_mac');
+            } else {
+                $prefix = substr($mac, 0, 10);
+                $row = $this->classify($onu, $mac, $byMac, $byPrefix[$prefix] ?? [], $perPrefix[$prefix]);
+            }
+
+            $stats[$row['status']]++;
+
+            if ($row['delta'] !== null) {
+                $deltas[$row['delta']] = ($deltas[$row['delta']] ?? 0) + 1;
+            }
+
+            $rows[] = $row;
+        }
+
+        ksort($deltas);
+
+        return ['rows' => $rows, 'stats' => $stats, 'deltas' => $deltas];
+    }
+
+    /**
+     * @param  array<string, mixed>  $onu
+     * @param  array<string, array<string, array<string, mixed>>>  $byMac
+     * @param  array<string, array<string, mixed>>  $samePrefix
+     * @return array<string, mixed>
+     */
+    private function classify(array $onu, string $mac, array $byMac, array $samePrefix, int $onusInPrefix): array
+    {
+        $expected = sprintf('%012x', hexdec($mac) + self::EXPECTED_DELTA);
+        $exact = array_values($byMac[$expected] ?? []);
+
+        if (count($exact) === 1) {
+            return $this->row($onu, 'cocok', $exact[0], self::EXPECTED_DELTA);
+        }
+
+        if (count($exact) > 1) {
+            return $this->row($onu, 'ambigu', null, null, array_column($exact, 'name'));
+        }
+
+        $candidates = array_values($samePrefix);
+
+        if ($candidates === []) {
+            return $this->row($onu, 'tidak_ada');
+        }
+
+        if (count($candidates) === 1 && $onusInPrefix === 1) {
+            return $this->row($onu, 'perlu_cek', $candidates[0], (int) (hexdec($candidates[0]['mac']) - hexdec($mac)));
+        }
+
+        return $this->row($onu, 'ambigu', null, null, array_values(array_unique(array_column($candidates, 'name'))));
+    }
+
+    /**
+     * @param  array<string, mixed>  $onu
+     * @param  array<string, mixed>|null  $session
+     * @param  array<int, string>  $candidates
+     * @return array<string, mixed>
+     */
+    private function row(array $onu, string $status, ?array $session = null, ?int $delta = null, array $candidates = []): array
+    {
+        return [
+            'id' => $onu['id'] ?? null,
+            'status' => $status,
+            'session' => $session,
+            'delta' => $delta,
+            'candidates' => $candidates,
+            'name_same' => $session !== null && (string) ($onu['name'] ?? '') === $session['name'],
+        ];
+    }
+}

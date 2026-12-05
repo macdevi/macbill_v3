@@ -1,0 +1,54 @@
+<?php
+
+use App\Models\Olt;
+use App\Models\OltOnu;
+use App\Models\User;
+
+function oltUntukPencocokan(string $vendor = 'hsgq'): Olt
+{
+    return Olt::query()->create([
+        'name' => 'OLT Cocok',
+        'vendor' => $vendor,
+        'host' => '192.0.2.30',
+        'snmp_port' => 161,
+        'snmp_version' => '2c',
+        'snmp_community' => 'public-test',
+    ]);
+}
+
+test('tamu diarahkan ke halaman masuk', function () {
+    $olt = oltUntukPencocokan();
+
+    $this->get('/olts/'.$olt->id.'/onus/pppoe')->assertRedirect(route('login'));
+});
+
+test('pencocokan ditolak untuk OLT selain HSGQ', function () {
+    $olt = oltUntukPencocokan('cdata');
+
+    $this->actingAs(User::factory()->create())
+        ->get('/olts/'.$olt->id.'/onus/pppoe')
+        ->assertNotFound();
+});
+
+test('halaman pencocokan memberi tahu bila belum ada router', function () {
+    $olt = oltUntukPencocokan();
+
+    OltOnu::query()->create([
+        'olt_id' => $olt->id,
+        'snmp_index' => 1,
+        'pon_port' => 1,
+        'onu_number' => 1,
+        'name' => 'Contoh ONU',
+        'mac' => 'aa:bb:cc:dd:ee:70',
+        'status_code' => 1,
+        'rx_power' => -20.5,
+        'synced_at' => now(),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get('/olts/'.$olt->id.'/onus/pppoe')
+        ->assertOk()
+        ->assertSee('Belum ada router MikroTik terdaftar')
+        ->assertSee('Contoh ONU')
+        ->assertSee('Tidak ada sesi');
+});

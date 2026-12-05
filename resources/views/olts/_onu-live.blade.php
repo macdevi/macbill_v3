@@ -4,6 +4,8 @@
         fn ($value) => $value !== null && $value !== '' && $value !== 0,
     ));
 @endphp
+<p><a class='rm-button' href='{{ route('olts.onus.pppoe', $olt) }}'>Cocokkan dengan PPPoE (pratinjau)</a></p>
+
 <div class='onu-cards'>
     <div class='onu-card'><strong>{{ $summary['total'] }}</strong><span>Total ONU</span></div>
     <div class='onu-card'><strong class='onu-text-ok'>{{ $summary['online'] }}</strong><span>Online</span></div>

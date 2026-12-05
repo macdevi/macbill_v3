@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\OltController;
 use App\Http\Controllers\OltOnuController;
+use App\Http\Controllers\OltOnuMatchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'can:manage-system'])
@@ -22,4 +23,7 @@ Route::middleware(['auth', 'verified', 'can:manage-system'])
         Route::post('/{olt}/onus/sync', [OltOnuController::class, 'sync'])
             ->middleware('throttle:12,1,olts-onu')
             ->name('onus.sync');
+        Route::get('/{olt}/onus/pppoe', [OltOnuMatchController::class, 'index'])
+            ->middleware('throttle:6,1,olts-match')
+            ->name('onus.pppoe');
     });
