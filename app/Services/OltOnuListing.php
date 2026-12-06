@@ -42,6 +42,8 @@ class OltOnuListing
             $query->where('status_code', OltOnu::STATUS_ONLINE);
         } elseif ($status === 'offline') {
             $query->where('status_code', OltOnu::STATUS_OFFLINE);
+        } elseif ($status === 'rx_bad') {
+            $query->whereNotNull('rx_power')->where('rx_power', '<', self::RX_BAD_BELOW);
         }
 
         $search = trim($request->string('q')->toString());

@@ -9,18 +9,19 @@
 @endif
 
 <div class='onu-cards'>
-    <div class='onu-card'><strong>{{ $summary['total'] }}</strong><span>Total ONU</span></div>
-    <div class='onu-card'><strong class='onu-text-ok'>{{ $summary['online'] }}</strong><span>Online</span></div>
-    <div class='onu-card'><strong class='onu-text-bad'>{{ $summary['offline'] }}</strong><span>Tidak online</span></div>
-    <div class='onu-card'><strong class='onu-text-warn'>{{ $summary['rx_bad'] }}</strong><span>Rx di bawah -27 dBm</span></div>
+    @php($toggle = fn (string $value) => $filters['status'] === $value ? null : $value)
+    <a data-live href='{{ $link(['status' => null]) }}' class='onu-card {{ $filters['status'] === '' ? 'is-active' : '' }}'><span>Total ONU</span><strong>{{ $summary['total'] }}</strong></a>
+    <a data-live href='{{ $link(['status' => $toggle('online')]) }}' class='onu-card is-ok {{ $filters['status'] === 'online' ? 'is-active' : '' }}'><span>Online</span><strong class='onu-text-ok'>{{ $summary['online'] }}</strong></a>
+    <a data-live href='{{ $link(['status' => $toggle('offline')]) }}' class='onu-card is-bad {{ $filters['status'] === 'offline' ? 'is-active' : '' }}'><span>Tidak online</span><strong class='onu-text-bad'>{{ $summary['offline'] }}</strong></a>
+    <a data-live href='{{ $link(['status' => $toggle('rx_bad')]) }}' class='onu-card is-warn {{ $filters['status'] === 'rx_bad' ? 'is-active' : '' }}'><span>Rx di bawah -27 dBm</span><strong class='onu-text-warn'>{{ $summary['rx_bad'] }}</strong></a>
 </div>
 
 <p class='router-help'>Data per {{ $lastSync ? \Illuminate\Support\Carbon::parse($lastSync)->format('d/m/Y H:i:s') : 'belum ada' }}</p>
 
 <nav class='onu-pons' aria-label='Port PON'>
-    <a href='{{ $link(['pon' => null]) }}' class='{{ (int) $filters['pon'] === 0 ? 'is-active' : '' }}'>Semua</a>
+    <a data-live href='{{ $link(['pon' => null]) }}' class='{{ (int) $filters['pon'] === 0 ? 'is-active' : '' }}'>Semua</a>
     @foreach ($ponPorts as $port)
-        <a href='{{ $link(['pon' => $port]) }}' class='{{ (int) $filters['pon'] === (int) $port ? 'is-active' : '' }}'>PON {{ $port }}</a>
+        <a data-live href='{{ $link(['pon' => $port]) }}' class='{{ (int) $filters['pon'] === (int) $port ? 'is-active' : '' }}'>PON {{ $port }}</a>
     @endforeach
 </nav>
 

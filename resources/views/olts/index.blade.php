@@ -26,10 +26,19 @@
         .olt-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
         .olt-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         .olt-dialog-actions form { margin: 0; }
-        .onu-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
-        .onu-card { border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 10px; padding: 10px 12px; }
-        .onu-card strong { display: block; font-size: 22px; }
-        .onu-card span { font-size: 12px; opacity: 0.7; }
+        .onu-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+        .onu-card { border: 1px solid rgba(128, 128, 128, 0.25); border-left: 4px solid var(--onu-accent, rgba(128, 128, 128, 0.45)); border-radius: 12px; padding: 12px 14px; }
+        .onu-card.is-ok { --onu-accent: #16a34a; }
+        .onu-card.is-warn { --onu-accent: #eab308; }
+        .onu-card.is-bad { --onu-accent: #dc2626; }
+        a.onu-card { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: background 0.15s; }
+        a.onu-card:hover { background: rgba(128, 128, 128, 0.08); }
+        a.onu-card.is-active { background: rgba(37, 99, 235, 0.10); box-shadow: 0 0 0 2px var(--onu-accent, #2563eb); }
+        .onu-search { margin: 12px 0; }
+        .onu-search label { display: block; font-size: 12px; opacity: 0.75; margin-bottom: 4px; }
+        .onu-search input { width: 100%; max-width: 360px; }
+        .onu-card span { display: block; font-size: 12px; opacity: 0.75; }
+        .onu-card strong { display: block; margin-top: 2px; font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
         .onu-text-ok { color: #1f9d55; }
         .onu-text-bad { color: #d6293e; }
         .onu-text-warn { color: #b97800; }
@@ -123,25 +132,10 @@
                 @if ($onu)
                     <p id='onu-sync-status' class='router-test-hint' aria-live='polite'>Hanya membaca data lewat SNMP.</p>
 
-                    <form class='onu-filter' method='GET' action='{{ route('olts.index') }}'>
-                        <input type='hidden' name='olt' value='{{ $active->id }}'>
-                        @if ($onu['filters']['pon'] > 0)
-                            <input type='hidden' name='pon' value='{{ $onu['filters']['pon'] }}'>
-                        @endif
-                        <div>
-                            <label for='onu-q'>Cari nama atau MAC</label>
-                            <input id='onu-q' name='q' value='{{ $onu['filters']['q'] }}' autocapitalize='none' spellcheck='false'>
-                        </div>
-                        <div>
-                            <label for='onu-status'>Status</label>
-                            <select id='onu-status' name='status'>
-                                <option value=''>Semua</option>
-                                <option value='online' @selected($onu['filters']['status'] === 'online')>Online</option>
-                                <option value='offline' @selected($onu['filters']['status'] === 'offline')>Tidak online</option>
-                            </select>
-                        </div>
-                        <button type='submit' class='rm-button'>Terapkan</button>
-                    </form>
+                    <div class='onu-search'>
+                        <label for='onu-q'>Cari nama atau MAC</label>
+                        <input id='onu-q' type='search' value='{{ $onu['filters']['q'] }}' placeholder='Ketik nama atau MAC' autocomplete='off' autocapitalize='none' spellcheck='false'>
+                    </div>
 
                     <div id='onu-live'
                         data-sync-url='{{ route('olts.onus.sync', $active) }}'
@@ -284,6 +278,51 @@
                         syncButton.disabled = false;
                     }
                 }
+            }
+
+            let tableSeq = 0;
+            async function loadTable() {
+                const seq = ++tableSeq;
+                try {
+                    const response = await fetch(live.dataset.tableUrl + window.location.search, {
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (response.ok && seq === tableSeq) {
+                        live.innerHTML = await response.text();
+                    }
+                } catch (error) {
+                    setStatus('Gagal memuat daftar ONU.', true);
+                }
+            }
+
+            live.addEventListener('click', (event) => {
+                const link = event.target.closest('a[data-live]');
+                if (!link || event.metaKey || event.ctrlKey || event.shiftKey) {
+                    return;
+                }
+                event.preventDefault();
+                history.replaceState(null, '', link.href);
+                loadTable();
+            });
+
+            const searchInput = document.getElementById('onu-q');
+            let searchTimer = null;
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    window.clearTimeout(searchTimer);
+                    searchTimer = window.setTimeout(() => {
+                        const url = new URL(window.location.href);
+                        const term = searchInput.value.trim();
+                        if (term) {
+                            url.searchParams.set('q', term);
+                        } else {
+                            url.searchParams.delete('q');
+                        }
+                        history.replaceState(null, '', url);
+                        loadTable();
+                    }, 300);
+                });
             }
 
             function start() {
