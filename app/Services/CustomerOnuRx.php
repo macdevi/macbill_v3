@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\OltOnu;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -46,10 +47,12 @@ class CustomerOnuRx
             ->get(['customer_id', 'rx_power', 'synced_at']);
 
         foreach ($onus as $onu) {
+            $syncedAt = $onu->synced_at;
+
             $all[(int) $onu->customer_id] = [
                 'text' => number_format((float) $onu->rx_power, 2, ',', '.').' dBm',
                 'level' => $onu->rxLevel(),
-                'at' => $onu->synced_at?->format('d/m/Y H:i'),
+                'at' => $syncedAt === null ? null : Carbon::parse((string) $syncedAt)->format('d/m/Y H:i'),
             ];
         }
 
