@@ -22,5 +22,19 @@
         $serviceLabel = 'Aktif';
         $serviceClass = 'is-active';
     }
+
+    $onuRx = \App\Services\CustomerOnuRx::for((int) $customer->id);
+    $rxClass = 'is-active';
+
+    if ($onuRx) {
+        $rxClass = match ($onuRx['level']) {
+            'bad' => 'cu-life-stopped',
+            'warn' => 'cu-life-pending',
+            default => 'is-active',
+        };
+    }
 @endphp
 <span class="cu-status {{ $serviceClass }}">Layanan: {{ $serviceLabel }}</span>
+@if($onuRx)
+    <span class="cu-status {{ $rxClass }}" title="{{ $onuRx['at'] ? 'Dibaca '.$onuRx['at'] : '' }}">Redaman: {{ $onuRx['text'] }}</span>
+@endif

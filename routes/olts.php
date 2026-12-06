@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\OltController;
 use App\Http\Controllers\OltOnuController;
+use App\Http\Controllers\OltOnuLinkController;
 use App\Http\Controllers\OltOnuMatchController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,4 +27,11 @@ Route::middleware(['auth', 'verified', 'can:manage-system'])
         Route::get('/{olt}/onus/pppoe', [OltOnuMatchController::class, 'index'])
             ->middleware('throttle:6,1,olts-match')
             ->name('onus.pppoe');
+        Route::post('/{olt}/onus/pppoe/link', [OltOnuLinkController::class, 'apply'])
+            ->middleware('throttle:6,1,olts-link')
+            ->name('onus.link');
+        Route::delete('/{olt}/onus/{onu}/customer', [OltOnuLinkController::class, 'unlink'])
+            ->middleware('throttle:30,1,olts-unlink')
+            ->whereNumber('onu')
+            ->name('onus.unlink');
     });

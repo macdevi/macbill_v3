@@ -7,6 +7,9 @@
         'tanpa_mac' => ['Tanpa MAC', 'onu-offline'],
     ];
     $filterLink = fn (?string $value) => route('olts.onus.pppoe', array_filter(['olt' => $olt->id, 'status' => $value]));
+    $linkedNames = \App\Models\Customer::query()
+        ->whereIn('id', $onuById->pluck('customer_id')->filter()->all())
+        ->pluck('name', 'id');
 @endphp
 <!DOCTYPE html>
 <html lang='id'>
@@ -36,6 +39,7 @@
         .onu-online { background: rgba(34, 160, 90, 0.16); color: #1f9d55; }
         .onu-offline { background: rgba(220, 53, 69, 0.16); color: #d6293e; }
         .onu-rx-warn { background: rgba(240, 160, 20, 0.18); color: #b97800; }
+        .onu-inline-form { display: inline; margin: 0; }
     </style>
 </head>
 <body>
@@ -44,10 +48,18 @@
     <main class='router-page'>
         <div class='router-page-heading'>
             <h1>Cocokkan ONU dengan PPPoE</h1>
-            <p>{{ $olt->name }}. Halaman ini hanya membaca. Tidak ada perubahan ke OLT, MikroTik, maupun data pelanggan.</p>
+            <p>{{ $olt->name }}. Pratinjau hanya membaca. Tombol Tautkan hanya menyimpan tautan ONU ke pelanggan di database aplikasi agar redaman tampil di data pelanggan. Tidak ada perubahan ke OLT maupun MikroTik.</p>
         </div>
 
         <p><a class='rm-button' href='{{ route('olts.index', ['olt' => $olt->id]) }}'>Kembali ke daftar ONU</a></p>
+
+        @if (session('status'))
+            <div class='router-notice' role='status'>{{ session('status') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class='router-notice' role='alert'>{{ session('error') }}</div>
+        @endif
 
         @if ($routerCount === 0)
             <div class='router-notice' role='status'>Belum ada router MikroTik terdaftar. Tambahkan router lebih dulu agar sesi PPPoE bisa dibaca.</div>
@@ -60,6 +72,11 @@
         @endif
 
         <p class='router-help'>{{ $sessionCount }} sesi PPPoE terbaca dari {{ $routerCount - count($failedRouters) }} router.</p>
+
+        <form class='onu-inline-form' method='POST' action='{{ route('olts.onus.link', ['olt' => $olt->id]) }}'>
+            @csrf
+            <button class='rm-button' type='submit'>Tautkan yang cocok ke pelanggan</button>
+        </form>
 
         <div class='onu-cards'>
             @foreach ($labels as $key => $label)
@@ -96,6 +113,7 @@
                             <th>Selisih</th>
                             <th>Nama baru (secret)</th>
                             <th>Pelanggan</th>
+                            <th>Tertaut</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -138,6 +156,18 @@
                                     @endif
                                 </td>
                                 <td>
+                                    @if ($onu && $onu->customer_id)
+                                        {{ $linkedNames[$onu->customer_id] ?? 'Pelanggan #'.$onu->customer_id }}
+                                        <form class='onu-inline-form' method='POST' action='{{ route('olts.onus.unlink', ['olt' => $olt->id, 'onu' => $onu->id]) }}'>
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class='rm-button' type='submit'>Lepas</button>
+                                        </form>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                                <td>
                                     <span class='onu-badge {{ $label[1] }}'>{{ $label[0] }}</span>
                                     @if ($row['name_same'])
                                         <span class='onu-badge onu-online'>Nama sudah sama</span>
@@ -150,7 +180,7 @@
             </div>
         @endif
 
-        <p class='router-help'>Aturan: caller ID sesi PPPoE sama dengan MAC ONU dikurangi 8 (hitungan 48-bit). Perlu cek berarti lima oktet pertama sama tetapi selisihnya lain. Ambigu berarti ada lebih dari satu kandidat. Tidak ada yang diubah dari halaman ini.</p>
+        <p class='router-help'>Aturan: caller ID sesi PPPoE sama dengan MAC ONU dikurangi 8 (hitungan 48-bit). Perlu cek berarti lima oktet pertama sama tetapi selisihnya lain. Ambigu berarti ada lebih dari satu kandidat. Tombol Tautkan hanya memproses baris Cocok yang username-nya dimiliki tepat satu pelanggan, dan hanya menulis ke database aplikasi.</p>
     </main>
 
     @include('partials.billing-launcher')
