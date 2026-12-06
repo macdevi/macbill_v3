@@ -66,6 +66,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * OLT yang diberi akses oleh super admin. Super admin tidak memakai pivot ini.
+     *
+     * @return BelongsToMany<Olt, $this>
      */
     public function olts(): BelongsToMany
     {

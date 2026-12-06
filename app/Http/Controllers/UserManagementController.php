@@ -247,6 +247,9 @@ class UserManagementController extends Controller
         $user->wilayah()->sync($ids);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private function syncOlts(User $user, array $data): void
     {
         $ids = $user->role === 'admin'

@@ -11,9 +11,14 @@ use Illuminate\Support\Facades\Auth;
  * Admin hanya melihat OLT yang diberikan eksplisit lewat pivot olt_user.
  * Tidak membatasi super admin, proses tanpa pengguna login, atau saat
  * saklar wilayah.enforce mati.
+ *
+ * @implements Scope<Model>
  */
 class OltAccessScope implements Scope
 {
+    /**
+     * @param  Builder<Model>  $builder
+     */
     public function apply(Builder $builder, Model $model): void
     {
         if (! WilayahScope::enforced()) {
