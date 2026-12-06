@@ -76,6 +76,9 @@
                             @empty
                                 <span class="usr-badge" style="--b: #fb7185">Tanpa wilayah</span>
                             @endforelse
+                            @foreach ($account->olts as $accessOlt)
+                                <span class="usr-badge" style="--b: #a78bfa">OLT {{ $accessOlt->name }}</span>
+                            @endforeach
                         @endif
                     </div>
 
@@ -88,6 +91,7 @@
                                 'email' => $account->email,
                                 'role' => $account->role,
                                 'wilayah_ids' => $account->wilayah->pluck('id')->values()->all(),
+                                'olt_ids' => $account->olts->pluck('id')->values()->all(),
                             ]) }}">Ubah</button>
 
                         <form method="POST" action="{{ route('users.toggle', $account) }}"
@@ -156,6 +160,19 @@
                     <p class="router-help">Admin hanya melihat dan mengelola data pada wilayah yang dicentang. Super admin otomatis mengakses semua wilayah.</p>
                 </fieldset>
 
+                <fieldset id="usr-olt-box" style="border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:.6rem .8rem;margin:.75rem 0">
+                    <legend>OLT yang boleh diakses</legend>
+                    @forelse ($oltList as $accessOlt)
+                        <label style="display:flex;align-items:center;gap:.5rem;margin:.25rem 0">
+                            <input type="checkbox" name="olt_ids[]" value="{{ $accessOlt->id }}" data-usr-olt style="width:auto;margin:0">
+                            {{ $accessOlt->name }}
+                        </label>
+                    @empty
+                        <p class="router-help">Belum ada OLT terdaftar.</p>
+                    @endforelse
+                    <p class="router-help">Admin hanya melihat OLT yang dicentang di sini, terlepas dari wilayahnya. Super admin otomatis mengakses semua OLT.</p>
+                </fieldset>
+
                 <label for="usr-email">Email</label>
                 <input id="usr-email" name="email" type="email" required maxlength="255"
                     autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -182,10 +199,13 @@
         var el = function (id) { return document.getElementById(id); };
 
         function toggleWilayah() {
-            var box = el('usr-wilayah-box');
             var isAdmin = el('usr-role').value === 'admin';
-            box.hidden = !isAdmin;
-            box.disabled = !isAdmin;
+            ['usr-wilayah-box', 'usr-olt-box'].forEach(function (id) {
+                var box = el(id);
+                if (!box) return;
+                box.hidden = !isAdmin;
+                box.disabled = !isAdmin;
+            });
         }
         el('usr-role').addEventListener('change', toggleWilayah);
 
@@ -206,6 +226,10 @@
             var boxes = dialog.querySelectorAll('[data-usr-wilayah]');
             boxes.forEach(function (b) { b.checked = picked.indexOf(b.value) !== -1; });
             if (!edit && !picked.length && boxes.length === 1) boxes[0].checked = true;
+            var pickedOlts = (data.olt_ids || []).map(String);
+            dialog.querySelectorAll('[data-usr-olt]').forEach(function (b) {
+                b.checked = pickedOlts.indexOf(b.value) !== -1;
+            });
             toggleWilayah();
             el('usr-password').value = '';
             el('usr-password').required = !edit;
@@ -248,6 +272,7 @@
                 'email' => old('email'),
                 'role' => old('role'),
                 'wilayah_ids' => old('wilayah_ids', []),
+                'olt_ids' => old('olt_ids', []),
             ];
             $usrMode = old('_mode');
         @endphp
