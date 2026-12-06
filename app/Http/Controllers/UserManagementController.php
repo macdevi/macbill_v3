@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Olt;
 use App\Models\User;
 use App\Models\Wilayah;
 use Illuminate\Database\QueryException;
@@ -18,8 +19,9 @@ class UserManagementController extends Controller
     {
         return view('users.index', [
             'wilayahList' => Wilayah::orderBy('name')->get(['id', 'name']),
+            'oltList' => Olt::query()->orderBy('name')->get(['id', 'name']),
             'users' => User::query()
-                ->with('wilayah')
+                ->with(['wilayah', 'olts'])
                 ->orderByRaw("CASE WHEN role = 'super_admin' THEN 0 ELSE 1 END")
                 ->orderBy('name')
                 ->get(),
@@ -42,6 +44,7 @@ class UserManagementController extends Controller
                 'email_verified_at' => now(),
             ])->save();
             $this->syncWilayah($user, $data);
+            $this->syncOlts($user, $data);
         });
 
         return redirect()->route('users.index')
@@ -88,6 +91,7 @@ class UserManagementController extends Controller
 
             $user->save();
             $this->syncWilayah($user, $data);
+            $this->syncOlts($user, $data);
 
             if ($revoke) {
                 $this->revokeSessions($user, $isSelf ? session()->getId() : null);
@@ -162,6 +166,7 @@ class UserManagementController extends Controller
 
                 $this->revokeSessions($locked, null);
                 $locked->wilayah()->detach();
+                $locked->olts()->detach();
                 $locked->delete();
             }, 3);
         } catch (QueryException $e) {
@@ -187,6 +192,8 @@ class UserManagementController extends Controller
             'role' => ['required', 'in:super_admin,admin'],
             'wilayah_ids' => ['nullable', 'array', 'max:100'],
             'wilayah_ids.*' => ['integer', 'distinct', 'exists:wilayah,id'],
+            'olt_ids' => ['nullable', 'array', 'max:200'],
+            'olt_ids.*' => ['integer', 'distinct', 'exists:olts,id'],
             'password' => [
                 $user ? 'nullable' : 'required',
                 'string',
@@ -197,6 +204,8 @@ class UserManagementController extends Controller
             'role.in' => 'Peran tidak valid.',
             'wilayah_ids.*.exists' => 'Wilayah yang dipilih tidak valid.',
             'wilayah_ids.*.integer' => 'Wilayah yang dipilih tidak valid.',
+            'olt_ids.*.exists' => 'OLT yang dipilih tidak valid.',
+            'olt_ids.*.integer' => 'OLT yang dipilih tidak valid.',
         ], [
             'name' => 'nama',
             'username' => 'username',
@@ -236,6 +245,15 @@ class UserManagementController extends Controller
             : [];
 
         $user->wilayah()->sync($ids);
+    }
+
+    private function syncOlts(User $user, array $data): void
+    {
+        $ids = $user->role === 'admin'
+            ? array_values(array_unique(array_map('intval', $data['olt_ids'] ?? [])))
+            : [];
+
+        $user->olts()->sync($ids);
     }
 
     private function otherActiveSuperAdmins(User $user): int

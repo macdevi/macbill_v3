@@ -124,7 +124,13 @@ class OltController extends Controller
             unset($data['snmp_community']);
         }
 
+        $isNew = ! $olt->exists;
         $olt->fill($data)->save();
+
+        $actor = $request->user();
+        if ($isNew && $actor !== null && ! $actor->isSuperAdmin()) {
+            $olt->users()->syncWithoutDetaching([$actor->id]);
+        }
 
         return redirect()->route('olts.index', ['olt' => $olt->id])
             ->with('status', 'Data OLT '.$olt->name.' disimpan. Koneksi SNMP belum diuji.');

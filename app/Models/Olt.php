@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use App\Models\Scopes\WilayahScope;
+use App\Models\Scopes\OltAccessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Olt extends Model
 {
@@ -23,7 +24,7 @@ class Olt extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new WilayahScope);
+        static::addGlobalScope(new OltAccessScope);
     }
 
     /**
@@ -44,5 +45,15 @@ class Olt extends Model
     public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class);
+    }
+
+    /**
+     * Admin yang diberi akses ke OLT ini.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'olt_user');
     }
 }
