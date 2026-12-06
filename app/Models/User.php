@@ -65,6 +65,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * OLT yang diberi akses oleh super admin. Super admin tidak memakai pivot ini.
+     *
+     * @return BelongsToMany<Olt, $this>
+     */
+    public function olts(): BelongsToMany
+    {
+        return $this->belongsToMany(Olt::class, 'olt_user');
+    }
+
+    /**
      * Daftar ID wilayah yang boleh diakses. Null berarti semua wilayah (super admin).
      *
      * @return array<int, int>|null
