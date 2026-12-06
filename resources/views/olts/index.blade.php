@@ -17,9 +17,11 @@
     <link rel='stylesheet' href='{{ asset('css/billing-launcher.css') }}?v={{ filemtime(public_path('css/billing-launcher.css')) }}'>
     <link rel='stylesheet' href='{{ asset('css/billing-network-header.css') }}?v=1795253999346304957'>
     <style>
-        .olt-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
-        .olt-tab { padding: 8px 14px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; text-decoration: none; color: inherit; }
-        .olt-tab small { opacity: 0.65; margin-left: 6px; }
+        .olt-tabs { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+        .olt-tabs::-webkit-scrollbar { display: none; }
+        .olt-tabs .rm-button { flex: 0 0 auto; height: 32px; padding: 0 12px; font-size: 13px; line-height: 1; white-space: nowrap; }
+        .olt-tab { display: inline-flex; align-items: center; flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: none; color: inherit; }
+        .olt-tab small { opacity: 0.6; margin-left: 6px; font-size: 11px; }
         .olt-tab.is-active { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); font-weight: 600; }
         .olt-gear { font-size: 18px; line-height: 1; }
         .olt-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: 12px; background: Canvas; color: CanvasText; }
@@ -45,13 +47,60 @@
         .onu-pons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
         .onu-pons a { padding: 4px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 8px; text-decoration: none; color: inherit; font-size: 13px; }
         .onu-pons a.is-active { background: rgba(37, 99, 235, 0.14); border-color: rgba(37, 99, 235, 0.55); font-weight: 600; }
+        .olt-device { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 10px 0 14px; padding: 12px 16px; border-radius: 12px; color: #e5e7eb; background: linear-gradient(180deg, #2f3541, #1b1f27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.35); }
+        .olt-device-brand strong { display: block; font-size: 15px; letter-spacing: 0.04em; }
+        .olt-device-brand span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.6; }
+        .olt-device-ports { display: flex; flex-wrap: wrap; gap: 8px; }
+        .olt-port { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 76px; padding: 8px 12px; border: 1px solid #3b4250; border-radius: 6px; background: #0f1217; color: #e5e7eb; text-decoration: none; }
+        .olt-device-brand small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.75; }
+        .olt-device-ports { flex: 1; }
+        .olt-gear-btn { margin-left: auto; width: 38px; height: 38px; border: 1px solid #3b4250; border-radius: 6px; background: #0f1217; color: #e5e7eb; font-size: 18px; line-height: 1; cursor: pointer; }
+        .olt-gear-btn:hover { border-color: #6b7280; }
+        .olt-port:hover { border-color: #6b7280; }
+        .olt-port b { font-size: 12px; font-weight: 600; }
+        .olt-port small { font-size: 11px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+        .olt-port.is-active { border-color: #60a5fa; box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.45); }
+        .olt-led { width: 10px; height: 10px; border-radius: 50%; background: #4b5563; }
+        @keyframes olt-blink { 0%, 100% { opacity: 1; } 40% { opacity: 0.2; } 55% { opacity: 1; } 70% { opacity: 0.45; } 85% { opacity: 1; } }
+        .olt-port.is-up .olt-led { animation: olt-blink 1.4s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .olt-port.is-up .olt-led { animation: none; } }
+        .olt-led.is-all { background: #9ca3af; }
+        .olt-port.is-up .olt-led { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+        .olt-port.is-warn .olt-led { background: #eab308; box-shadow: 0 0 6px #eab308; }
+        .olt-port.is-down .olt-led { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+        @media (max-width: 640px) {
+            .olt-device { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+            .olt-device-brand { flex: 0 0 auto; max-width: 84px; }
+            .olt-device-brand strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .olt-device-brand span, .olt-device-brand small { display: none; }
+            .olt-device-ports { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 4px; overflow-x: auto; }
+            .olt-port { flex: 0 0 auto; min-width: 46px; padding: 6px; gap: 3px; }
+            .olt-port-all { display: none; }
+            .olt-port b, .olt-port small { font-size: 10px; white-space: nowrap; }
+            .olt-gear-btn { flex: 0 0 auto; margin-left: 0; width: 34px; height: 34px; }
+        }
+        .onu-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+        a.onu-card { --onu-accent: #2563eb; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 8px; }
+        a.onu-card.is-ok { --onu-accent: #16a34a; }
+        a.onu-card.is-bad { --onu-accent: #dc2626; }
+        a.onu-card.is-warn { --onu-accent: #d97706; }
+        a.onu-card span, a.onu-card strong { display: block; margin: 0; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--onu-accent); opacity: 1; }
+        a.onu-card span { font-weight: 500; }
+        a.onu-card strong { font-weight: 700; }
+        .onu-badge.onu-online, .onu-badge.onu-offline { display: inline-block; width: 10px; height: 10px; padding: 0; border-radius: 50%; font-size: 0; vertical-align: middle; }
+        .onu-badge.onu-online { background: #16a34a; }
+        .onu-badge.onu-offline { background: #dc2626; }
+        .onu-badge.onu-online::before, .onu-badge.onu-offline::before { display: none; }
         .onu-table-wrap { overflow-x: auto; }
         .onu-table { width: 100%; border-collapse: collapse; font-size: 14px; }
         .onu-table th, .onu-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(128, 128, 128, 0.25); white-space: nowrap; }
-        .onu-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-        .onu-online, .onu-rx-ok { background: rgba(34, 160, 90, 0.16); color: #1f9d55; }
-        .onu-offline, .onu-rx-bad { background: rgba(220, 53, 69, 0.16); color: #d6293e; }
-        .onu-rx-warn { background: rgba(240, 160, 20, 0.18); color: #b97800; }
+        .onu-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .onu-online::before, .onu-offline::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .onu-online, .onu-rx-ok { color: #16a34a; }
+        .onu-offline, .onu-rx-bad { color: #dc2626; }
+        .onu-rx-warn { color: #eab308; }
+        .onu-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+        .onu-table tbody tr:hover { background: rgba(128, 128, 128, 0.08); }
         .onu-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
         .onu-filter input, .onu-filter select { width: auto; min-width: 140px; }
         #onu-sync-status.is-error { color: #d6293e; }
@@ -61,11 +110,6 @@
     @include('partials.billing-page-header', ['headerTitle' => 'OLT'])
 
     <main class='router-page'>
-        <div class='router-page-heading'>
-            <h1>OLT</h1>
-            <p>Pilih OLT pada tab. Daftar ONU HSGQ diperbarui otomatis tiap 1 menit selama halaman ini terbuka. Pengaturan koneksi ada di ikon gear.</p>
-        </div>
-
         @if (session('status'))
             <div class='router-notice' role='status'>{{ session('status') }}</div>
         @endif
@@ -82,30 +126,6 @@
 
         @if ($active)
             <section class='router-card'>
-                <div class='router-card-heading'>
-                    <div>
-                        <h2>{{ $active->name }}</h2>
-                        <p class='router-address'>{{ $active->host }} &middot; UDP {{ $active->snmp_port }}</p>
-                    </div>
-                    <div class='router-item-actions'>
-                        @if ($onu)
-                            <button type='button' class='rm-button' id='onu-sync-now'>Sinkron sekarang</button>
-                        @endif
-                        <button type='button' class='rm-button olt-gear' data-open='olt-edit' aria-label='Pengaturan OLT' title='Pengaturan OLT'>&#9881;</button>
-                    </div>
-                </div>
-
-                <div class='router-tags'>
-                    <span>{{ \App\Models\Olt::VENDORS[$active->vendor] ?? $active->vendor }}</span>
-                    <span>SNMP v{{ $active->snmp_version }}</span>
-                    @if ($active->pon_ports)
-                        <span>{{ $active->pon_ports }} PON</span>
-                    @endif
-                    @if ($active->wilayah)
-                        <span>{{ $active->wilayah->name }}</span>
-                    @endif
-                </div>
-
                 @if ($statusResult && (int) $statusResult['olt_id'] === (int) $active->id)
                     <div class='router-test-result {{ $statusResult['ok'] ? 'is-success' : 'is-failed' }}' role='status'>
                         <div class='router-test-result-heading'>
@@ -132,10 +152,6 @@
                 @if ($onu)
                     <p id='onu-sync-status' class='router-test-hint' aria-live='polite'>Hanya membaca data lewat SNMP.</p>
 
-                    <div class='onu-search'>
-                        <label for='onu-q'>Cari nama atau MAC</label>
-                        <input id='onu-q' type='search' value='{{ $onu['filters']['q'] }}' placeholder='Ketik nama atau MAC' autocomplete='off' autocapitalize='none' spellcheck='false'>
-                    </div>
 
                     <div id='onu-live'
                         data-sync-url='{{ route('olts.onus.sync', $active) }}'
@@ -143,6 +159,15 @@
                         @include('olts._onu-live', $onu)
                     </div>
                 @else
+                    <div class='olt-device'>
+                        <div class='olt-device-brand'>
+                            <strong>{{ $active->name }}</strong>
+                            <span>{{ \App\Models\Olt::VENDORS[$active->vendor] ?? $active->vendor }} &middot; SNMP v{{ $active->snmp_version }}</span>
+                            <small>{{ $active->host }} &middot; UDP {{ $active->snmp_port }}</small>
+                        </div>
+                        <div class='olt-device-ports'></div>
+                        <button type='button' class='olt-gear-btn' data-open='olt-edit' aria-label='Pengaturan OLT' title='Pengaturan OLT'>&#9881;</button>
+                    </div>
                     <div class='router-empty'>
                         <h3>Daftar ONU belum tersedia</h3>
                         <p>Pembacaan ONU baru tersedia untuk OLT HSGQ. Pengaturan koneksi tetap bisa diubah lewat ikon gear.</p>
@@ -195,8 +220,11 @@
     <script src='{{ asset('js/billing-launcher.js') }}?v=1795253508806308910' defer></script>
     <script>
         (() => {
-            document.querySelectorAll('[data-open]').forEach((button) => {
-                button.addEventListener('click', () => document.getElementById(button.dataset.open)?.showModal());
+            document.addEventListener('click', (event) => {
+                const opener = event.target.closest('[data-open]');
+                if (opener) {
+                    document.getElementById(opener.dataset.open)?.showModal();
+                }
             });
             document.querySelectorAll('[data-close]').forEach((button) => {
                 button.addEventListener('click', () => button.closest('dialog')?.close());
@@ -268,7 +296,7 @@
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     });
                     if (table.ok) {
-                        live.innerHTML = await table.text();
+                        swapTable(await table.text());
                     }
                 } catch (error) {
                     setStatus('Koneksi ke aplikasi terputus. Mencoba lagi pada siklus berikutnya.', true);
@@ -276,6 +304,23 @@
                     running = false;
                     if (syncButton) {
                         syncButton.disabled = false;
+                    }
+                }
+            }
+
+            function swapTable(html) {
+                const current = live.querySelector('.onu-search');
+                const input = current ? current.querySelector('input') : null;
+                const focused = input !== null && document.activeElement === input;
+                const start = focused ? input.selectionStart : null;
+                const end = focused ? input.selectionEnd : null;
+                live.innerHTML = html;
+                const fresh = live.querySelector('.onu-search');
+                if (current && fresh) {
+                    fresh.replaceWith(current);
+                    if (focused) {
+                        input.focus();
+                        input.setSelectionRange(start, end);
                     }
                 }
             }
@@ -289,7 +334,7 @@
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     });
                     if (response.ok && seq === tableSeq) {
-                        live.innerHTML = await response.text();
+                        swapTable(await response.text());
                     }
                 } catch (error) {
                     setStatus('Gagal memuat daftar ONU.', true);

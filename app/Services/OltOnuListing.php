@@ -59,6 +59,9 @@ class OltOnuListing
             'onus' => $query->limit(self::LIMIT)->get(),
             'summary' => $summary,
             'ponPorts' => $ponPorts,
+            'ponStats' => (clone $base)
+                ->selectRaw('pon_port, count(*) as total, sum(case when status_code = ? then 1 else 0 end) as online', [OltOnu::STATUS_ONLINE])
+                ->groupBy('pon_port')->get()->keyBy('pon_port'),
             'filters' => ['pon' => $pon, 'status' => $status, 'q' => $search],
             'lastSync' => (clone $base)->max('synced_at'),
             'limit' => self::LIMIT,
