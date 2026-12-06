@@ -16,9 +16,6 @@ use Illuminate\Support\Facades\Auth;
  */
 class OltAccessScope implements Scope
 {
-    /**
-     * @param  Builder<Model>  $builder
-     */
     public function apply(Builder $builder, Model $model): void
     {
         if (! WilayahScope::enforced()) {
