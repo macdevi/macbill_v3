@@ -10,6 +10,7 @@
     $linkedNames = \App\Models\Customer::query()
         ->whereIn('id', $onuById->pluck('customer_id')->filter()->all())
         ->pluck('name', 'id');
+    $acceptedDeltas = \App\Services\OnuPppoeMatcher::ACCEPTED_DELTAS;
 @endphp
 <!DOCTYPE html>
 <html lang='id'>
@@ -91,7 +92,7 @@
             <p class='router-help'>
                 Sebaran selisih oktet terakhir (caller ID dikurangi MAC ONU):
                 @foreach ($deltas as $delta => $count)
-                    <span class='onu-badge {{ $delta === $expectedDelta ? 'onu-online' : 'onu-rx-warn' }}'>{{ sprintf('%+d', $delta) }}: {{ $count }}</span>
+                    <span class='onu-badge {{ in_array($delta, $acceptedDeltas, true) ? 'onu-online' : 'onu-rx-warn' }}'>{{ sprintf('%+d', $delta) }}: {{ $count }}</span>
                 @endforeach
             </p>
         @endif
@@ -180,7 +181,7 @@
             </div>
         @endif
 
-        <p class='router-help'>Aturan: caller ID sesi PPPoE sama dengan MAC ONU dikurangi 8 (hitungan 48-bit). Perlu cek berarti lima oktet pertama sama tetapi selisihnya lain. Ambigu berarti ada lebih dari satu kandidat. Tombol Tautkan hanya memproses baris Cocok yang username-nya dimiliki tepat satu pelanggan, dan hanya menulis ke database aplikasi.</p>
+        <p class='router-help'>Aturan: caller ID sesi PPPoE dicocokkan dengan MAC ONU lewat selisih oktet terakhir. Selisih yang diterima sebagai Cocok: {{ implode(', ', array_map(fn ($d) => sprintf('%+d', $d), $acceptedDeltas)) }}. Selisih {{ sprintf('%+d', $expectedDelta) }} berlaku walau beberapa ONU berawalan sama. Selisih lain hanya diterima bila lima oktet pertama sama dan hanya ada satu ONU dan satu sesi pada awalan itu. Perlu cek berarti selisihnya di luar daftar. Ambigu berarti ada lebih dari satu kandidat. Tombol Tautkan hanya memproses baris Cocok yang username-nya dimiliki tepat satu pelanggan, dan hanya menulis ke database aplikasi.</p>
     </main>
 
     @include('partials.billing-launcher')

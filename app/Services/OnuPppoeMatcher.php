@@ -7,6 +7,13 @@ class OnuPppoeMatcher
     /** Caller ID PPPoE = MAC ONU dikurangi 8 (hitungan 48-bit). Terbukti pada dua ONU uji. */
     public const EXPECTED_DELTA = -8;
 
+    /**
+     * Selisih (caller ID dikurangi MAC ONU) yang diterima sebagai cocok bila lima
+     * oktet pertama sama dan hanya ada satu ONU dan satu sesi pada awalan itu.
+     * Daftar ini dikonfirmasi pengguna dari sebaran selisih nyata pada OLT HSGQ.
+     */
+    public const ACCEPTED_DELTAS = [-8, -7, -6, 0, 1];
+
     public const STATUSES = ['cocok', 'perlu_cek', 'ambigu', 'tidak_ada', 'tanpa_mac'];
 
     public static function normalizeMac(?string $mac): ?string
@@ -129,7 +136,10 @@ class OnuPppoeMatcher
         }
 
         if (count($candidates) === 1 && $onusInPrefix === 1) {
-            return $this->row($onu, 'perlu_cek', $candidates[0], (int) (hexdec($candidates[0]['mac']) - hexdec($mac)));
+            $delta = (int) (hexdec($candidates[0]['mac']) - hexdec($mac));
+            $status = in_array($delta, self::ACCEPTED_DELTAS, true) ? 'cocok' : 'perlu_cek';
+
+            return $this->row($onu, $status, $candidates[0], $delta);
         }
 
         return $this->row($onu, 'ambigu', null, null, array_values(array_unique(array_column($candidates, 'name'))));
