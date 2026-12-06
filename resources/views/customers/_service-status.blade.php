@@ -24,17 +24,20 @@
     }
 
     $onuRx = \App\Services\CustomerOnuRx::for((int) $customer->id);
-    $rxClass = 'is-active';
+    $rxLevel = 'ok';
 
-    if ($onuRx) {
-        $rxClass = match ($onuRx['level']) {
-            'bad' => 'cu-life-stopped',
-            'warn' => 'cu-life-pending',
-            default => 'is-active',
-        };
+    if ($onuRx && in_array($onuRx['level'], ['ok', 'warn', 'bad'], true)) {
+        $rxLevel = $onuRx['level'];
     }
 @endphp
 <span class="cu-status {{ $serviceClass }}">Layanan: {{ $serviceLabel }}</span>
 @if($onuRx)
-    <span class="cu-status {{ $rxClass }}" title="{{ $onuRx['at'] ? 'Dibaca '.$onuRx['at'] : '' }}">Redaman: {{ $onuRx['text'] }}</span>
+    @once
+        <style>
+            .cu-status.cu-rx-ok { color:var(--ui-success); background:var(--ui-success-bg); border-color:var(--ui-success-line); }
+            .cu-status.cu-rx-warn { color:#b45309; background:rgba(245,184,61,.16); border-color:rgba(245,184,61,.45); }
+            .cu-status.cu-rx-bad { color:var(--ui-danger); background:var(--ui-danger-bg); border-color:var(--ui-danger-line); }
+        </style>
+    @endonce
+    <span class="cu-status cu-rx-{{ $rxLevel }}" title="{{ $onuRx['at'] ? 'Dibaca '.$onuRx['at'] : '' }}">Redaman: {{ $onuRx['text'] }}</span>
 @endif
