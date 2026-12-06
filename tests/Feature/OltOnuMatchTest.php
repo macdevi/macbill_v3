@@ -16,6 +16,11 @@ function oltUntukPencocokan(string $vendor = 'hsgq'): Olt
     ]);
 }
 
+function superAdminUntukPencocokan(): User
+{
+    return User::factory()->create(['role' => 'super_admin']);
+}
+
 test('tamu diarahkan ke halaman masuk', function () {
     $olt = oltUntukPencocokan();
 
@@ -25,9 +30,19 @@ test('tamu diarahkan ke halaman masuk', function () {
 test('pencocokan ditolak untuk OLT selain HSGQ', function () {
     $olt = oltUntukPencocokan('cdata');
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdminUntukPencocokan())
         ->get('/olts/'.$olt->id.'/onus/pppoe')
         ->assertNotFound();
+});
+
+test('admin biasa tidak boleh membuka pratinjau pencocokan walau punya akses OLT', function () {
+    $olt = oltUntukPencocokan();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $admin->olts()->attach($olt->id);
+
+    $this->actingAs($admin)
+        ->get('/olts/'.$olt->id.'/onus/pppoe')
+        ->assertForbidden();
 });
 
 test('halaman pencocokan memberi tahu bila belum ada router', function () {
@@ -45,7 +60,7 @@ test('halaman pencocokan memberi tahu bila belum ada router', function () {
         'synced_at' => now(),
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(superAdminUntukPencocokan())
         ->get('/olts/'.$olt->id.'/onus/pppoe')
         ->assertOk()
         ->assertSee('Belum ada router MikroTik terdaftar')

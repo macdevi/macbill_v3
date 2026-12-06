@@ -4,7 +4,9 @@
         fn ($value) => $value !== null && $value !== '' && $value !== 0,
     ));
 @endphp
-<p><a class='rm-button' href='{{ route('olts.onus.pppoe', $olt) }}'>Cocokkan dengan PPPoE (pratinjau)</a></p>
+@if (auth()->user()?->isSuperAdmin())
+    <p><a class='rm-button' href='{{ route('olts.onus.pppoe', $olt) }}'>Cocokkan dengan PPPoE (pratinjau)</a></p>
+@endif
 
 <div class='onu-cards'>
     <div class='onu-card'><strong>{{ $summary['total'] }}</strong><span>Total ONU</span></div>
