@@ -15,6 +15,9 @@ class Olt extends Model
         'jolink' => 'Jo-Link',
     ];
 
+    /** Vendor yang sudah punya pembaca ONU, sehingga bisa dicocokkan ke pelanggan. */
+    public const ONU_VENDORS = ['hsgq', 'cdata'];
+
     protected $fillable = [
         'name', 'vendor', 'host', 'snmp_port', 'snmp_version',
         'snmp_community', 'pon_ports', 'wilayah_id',
