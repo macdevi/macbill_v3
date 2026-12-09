@@ -20,7 +20,7 @@ class OltOnuLinkController extends Controller
     public function apply(Request $request, Olt $olt, PppoeActiveReader $reader, OnuPppoeMatcher $matcher, OnuCustomerLinker $linker): RedirectResponse
     {
         abort_unless($request->user()?->isSuperAdmin(), 403);
-        abort_unless($olt->vendor === 'hsgq', 404);
+        abort_unless(in_array($olt->vendor, Olt::ONU_VENDORS, true), 404);
 
         $back = redirect()->route('olts.onus.pppoe', ['olt' => $olt->id]);
         $routers = NetworkRouter::query()->orderBy('name')->get();

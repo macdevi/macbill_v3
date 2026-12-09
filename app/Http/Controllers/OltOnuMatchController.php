@@ -18,7 +18,7 @@ class OltOnuMatchController extends Controller
     public function index(Request $request, Olt $olt, PppoeActiveReader $reader, OnuPppoeMatcher $matcher): View
     {
         abort_unless($request->user()?->isSuperAdmin(), 403);
-        abort_unless($olt->vendor === 'hsgq', 404);
+        abort_unless(in_array($olt->vendor, Olt::ONU_VENDORS, true), 404);
 
         $onus = OltOnu::query()
             ->where('olt_id', $olt->id)

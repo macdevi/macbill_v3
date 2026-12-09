@@ -7,6 +7,17 @@
 @php
     $portCount = max((int) ($olt->pon_ports ?? 0), (int) ($ponPorts->max() ?? 0));
     $ports = $portCount > 0 ? range(1, $portCount) : [];
+    $uncertain = $olt->onuDataUncertain();
+    $syncedAt = $olt->last_synced_at ?? ($lastSync ? \Illuminate\Support\Carbon::parse($lastSync) : null);
+    $age = $syncedAt ? max(0, now()->timestamp - $syncedAt->timestamp) : null;
+    $ageText = match (true) {
+        $age === null => 'belum pernah',
+        $age < 60 => $age.' detik lalu',
+        $age < 3600 => intdiv($age, 60).' menit lalu',
+        $age < 86400 => intdiv($age, 3600).' jam lalu',
+        default => intdiv($age, 86400).' hari lalu',
+    };
+    $ageColor = $age === null || $age > 300 ? '#dc2626' : '#16a34a';
 @endphp
 <div class='olt-device' role='group' aria-label='Port PON'>
     <div class='olt-device-brand'>
@@ -33,6 +44,33 @@
     </div>
     <button type='button' class='olt-gear-btn' data-open='olt-edit' aria-label='Pengaturan OLT' title='Pengaturan OLT'>&#9881;</button>
 </div>
+
+@if ($olt->failing_since)
+    <div class='router-test-result is-failed' role='alert'>
+        <strong>OLT tidak terjangkau sejak {{ $olt->failing_since->format('d/m/Y H:i') }}.</strong>
+        <p>Status dan sinyal di bawah adalah data terakhir yang berhasil dibaca, jadi belum tentu sesuai kondisi sekarang.</p>
+    </div>
+@elseif ($olt->needs_resync)
+    <div class='router-test-result' role='status'>
+        <strong>Pengaturan OLT berubah.</strong>
+        <p>Daftar ONU di bawah masih data lama dan tidak pasti sampai sinkronisasi berikutnya berhasil.</p>
+    </div>
+@endif
+
+@if ($olt->empty_suspect)
+    <div class='router-test-result is-failed' role='alert'>
+        <strong>OLT mengembalikan 0 ONU.</strong>
+        <p>{{ $olt->last_sync_error }}</p>
+        @if (auth()->user()?->isSuperAdmin())
+            <form method='POST' action='{{ route('olts.onus.clear', $olt) }}' onsubmit='return confirm("Hapus semua data ONU OLT ini dari aplikasi? Tautan pelanggan ikut terlepas.")'>
+                @csrf
+                @method('DELETE')
+                <button type='submit' class='rm-button rm-danger'>Kosongkan data</button>
+            </form>
+        @endif
+    </div>
+@endif
+
 <div class='onu-search'>
     <label for='onu-q'>Cari nama atau MAC</label>
     <input id='onu-q' type='search' value='{{ $filters['q'] }}' placeholder='Ketik nama atau MAC' autocomplete='off' autocapitalize='none' spellcheck='false'>
@@ -50,7 +88,7 @@
     <a data-live href='{{ $link(['status' => $toggle('rx_bad')]) }}' class='onu-card is-warn {{ $filters['status'] === 'rx_bad' ? 'is-active' : '' }}'><span>Perlu perhatian</span><strong class='onu-text-warn'>{{ $summary['rx_bad'] }}</strong></a>
 </div>
 
-<p class='router-help'>Data per {{ $lastSync ? \Illuminate\Support\Carbon::parse($lastSync)->format('d/m/Y H:i:s') : 'belum ada' }}</p>
+<p class='router-help'>Diperbarui <strong style='color: {{ $ageColor }}'>{{ $ageText }}</strong>@if ($syncedAt) ({{ $syncedAt->format('d/m/Y H:i:s') }})@endif</p>
 
 
 @if ($onus->isEmpty())
@@ -76,7 +114,9 @@
                     <tr>
                         <td>{{ $onu->pon_port }}/{{ $onu->onu_number }}</td>
                         <td>
-                            @if ($onu->status_code === \App\Models\OltOnu::STATUS_ONLINE)
+                            @if ($uncertain)
+                                <span class='onu-badge' style='display: inline-block; width: 10px; height: 10px; padding: 0; border-radius: 50%; background: #9ca3af;' title='Tidak pasti: OLT belum terbaca' aria-label='Tidak pasti'></span>
+                            @elseif ($onu->status_code === \App\Models\OltOnu::STATUS_ONLINE)
                                 <span class='onu-badge onu-online' title='Online' aria-label='Online'></span>
                             @elseif ($onu->status_code === null)
                                 -
@@ -89,7 +129,7 @@
                             @if ($onu->rx_power === null)
                                 -
                             @else
-                                <span class='onu-badge onu-rx-{{ $onu->rxLevel() }}'>{{ number_format((float) $onu->rx_power, 2, ',', '.') }} dBm</span>
+                                <span class='onu-badge onu-rx-{{ $onu->rxLevel() }}' @if ($uncertain) style='opacity: 0.5;' @endif>{{ number_format((float) $onu->rx_power, 2, ',', '.') }} dBm</span>
                             @endif
                         </td>
                         <td>{{ $onu->mac ?: '-' }}</td>
@@ -102,5 +142,5 @@
     @if ($onus->count() >= $limit)
         <p class='router-help'>Hanya {{ $limit }} ONU pertama yang ditampilkan. Persempit dengan filter.</p>
     @endif
-    <p class='router-help'>Rx kuning di bawah -25 dBm dan merah di bawah -27 dBm. Status selain online ditampilkan sebagai tidak online.</p>
+    <p class='router-help'>Rx kuning di bawah -25 dBm dan merah di bawah -27 dBm. Status selain online ditampilkan sebagai tidak online. Titik abu-abu berarti status tidak pasti karena OLT belum terbaca.</p>
 @endif

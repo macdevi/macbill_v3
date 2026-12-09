@@ -32,7 +32,7 @@ class OltController extends Controller
             'olts' => $olts,
             'active' => $active,
             'areas' => $areas->get(),
-            'onu' => $active !== null && $active->vendor === 'hsgq'
+            'onu' => $active !== null && in_array($active->vendor, Olt::ONU_VENDORS, true)
                 ? $listing->for($active, $request)
                 : null,
         ]);
@@ -125,7 +125,13 @@ class OltController extends Controller
         }
 
         $isNew = ! $olt->exists;
-        $olt->fill($data)->save();
+        $olt->fill($data);
+
+        if (! $isNew && $olt->isDirty(['vendor', 'host', 'snmp_port'])) {
+            $olt->needs_resync = true;
+        }
+
+        $olt->save();
 
         $actor = $request->user();
         if ($isNew && $actor !== null && ! $actor->isSuperAdmin()) {

@@ -18,6 +18,9 @@ Route::middleware(['auth', 'verified', 'can:manage-system'])
             ->middleware('throttle:6,1,olts-1')
             ->name('status');
         Route::get('/{olt}/onus', [OltOnuController::class, 'index'])->name('onus');
+        Route::delete('/{olt}/onus', [OltOnuController::class, 'clear'])
+            ->middleware('throttle:6,1,olts-clear')
+            ->name('onus.clear');
         Route::get('/{olt}/onus/table', [OltOnuController::class, 'table'])
             ->middleware('throttle:30,1,olts-table')
             ->name('onus.table');

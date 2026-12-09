@@ -15,6 +15,9 @@ class Olt extends Model
         'jolink' => 'Jo-Link',
     ];
 
+    /** Vendor yang sudah punya pembaca ONU, sehingga bisa dicocokkan ke pelanggan. */
+    public const ONU_VENDORS = ['hsgq', 'cdata'];
+
     protected $fillable = [
         'name', 'vendor', 'host', 'snmp_port', 'snmp_version',
         'snmp_community', 'pon_ports', 'wilayah_id',
@@ -36,7 +39,22 @@ class Olt extends Model
             'snmp_community' => 'encrypted',
             'snmp_port' => 'integer',
             'pon_ports' => 'integer',
+            'last_attempt_at' => 'datetime',
+            'last_synced_at' => 'datetime',
+            'failing_since' => 'datetime',
+            'last_sync_count' => 'integer',
+            'needs_resync' => 'boolean',
+            'empty_suspect' => 'boolean',
         ];
+    }
+
+    /**
+     * Status ONU tidak pasti bila OLT tidak terjangkau atau pengaturannya
+     * berubah dan belum ada pembacaan berhasil sesudahnya.
+     */
+    public function onuDataUncertain(): bool
+    {
+        return $this->failing_since !== null || $this->needs_resync;
     }
 
     /**
