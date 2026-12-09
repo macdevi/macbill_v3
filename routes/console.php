@@ -12,3 +12,7 @@ Schedule::command('billing:generate-invoices --commit')
     ->dailyAt('00:10')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+Schedule::command('olt:sync')
+    ->everyMinute()
+    ->withoutOverlapping(5);

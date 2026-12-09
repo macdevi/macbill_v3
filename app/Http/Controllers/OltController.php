@@ -17,8 +17,6 @@ use Throwable;
 
 class OltController extends Controller
 {
-    private const ONU_VENDORS = ['hsgq', 'cdata'];
-
     public function index(Request $request, OltOnuListing $listing): View
     {
         $olts = Olt::query()->with('wilayah')->orderBy('name')->get();
@@ -34,7 +32,7 @@ class OltController extends Controller
             'olts' => $olts,
             'active' => $active,
             'areas' => $areas->get(),
-            'onu' => $active !== null && in_array($active->vendor, self::ONU_VENDORS, true)
+            'onu' => $active !== null && in_array($active->vendor, Olt::ONU_VENDORS, true)
                 ? $listing->for($active, $request)
                 : null,
         ]);
@@ -127,7 +125,13 @@ class OltController extends Controller
         }
 
         $isNew = ! $olt->exists;
-        $olt->fill($data)->save();
+        $olt->fill($data);
+
+        if (! $isNew && $olt->isDirty(['vendor', 'host', 'snmp_port'])) {
+            $olt->needs_resync = true;
+        }
+
+        $olt->save();
 
         $actor = $request->user();
         if ($isNew && $actor !== null && ! $actor->isSuperAdmin()) {
