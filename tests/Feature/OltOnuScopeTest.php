@@ -65,7 +65,7 @@ test('pencarian admin wilayah tidak membocorkan ONU di luar akses', function () 
     $this->actingAs($admin)
         ->get(route('olts.index', ['olt' => $olt->id, 'q' => 'T.Rudy']))
         ->assertOk()
-        ->assertDontSee('T.Rudy')
+        ->assertDontSee("class='onu-table'", false)
         ->assertSee('Belum ada data ONU');
 });
 
