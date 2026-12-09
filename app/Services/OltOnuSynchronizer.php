@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Olt;
 use App\Models\OltOnu;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -34,9 +35,11 @@ class OltOnuSynchronizer
             return $this->result(false, 'Pembacaan ONU baru tersedia untuk OLT HSGQ dan C-Data.', 422);
         }
 
+        $lastAttempt = $olt->last_attempt_at;
+
         if (! $force
-            && $olt->last_attempt_at !== null
-            && $olt->last_attempt_at->greaterThan(now()->subSeconds(self::MIN_INTERVAL_SECONDS))) {
+            && $lastAttempt !== null
+            && Carbon::parse($lastAttempt)->greaterThan(now()->subSeconds(self::MIN_INTERVAL_SECONDS))) {
             return $this->skipped('Data masih baru, OLT tidak dibaca ulang.');
         }
 
@@ -127,7 +130,7 @@ class OltOnuSynchronizer
      * @param  array<int, array<string, mixed>>  $rows
      * @return int jumlah tautan pelanggan yang dilepas karena MAC berubah
      */
-    private function persist(Olt $olt, array $rows, Carbon $now): int
+    private function persist(Olt $olt, array $rows, CarbonInterface $now): int
     {
         $unlinked = 0;
 
