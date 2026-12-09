@@ -104,6 +104,7 @@
                     <th>ONU</th>
                     <th>Status</th>
                     <th>Nama</th>
+                    <th>Pelanggan</th>
                     <th>Rx</th>
                     <th>MAC</th>
                     <th>Perangkat</th>
@@ -125,6 +126,16 @@
                             @endif
                         </td>
                         <td>{{ $onu->name ?: '-' }}</td>
+                        <td>
+                            @if ($onu->customer)
+                                {{ $onu->customer->name }}
+                                @if ($onu->customer->pppoe_username)
+                                    <br><small>{{ $onu->customer->pppoe_username }}</small>
+                                @endif
+                            @else
+                                -
+                            @endif
+                        </td>
                         <td>
                             @if ($onu->rx_power === null)
                                 -
