@@ -102,12 +102,11 @@
             <thead>
                 <tr>
                     <th>ONU</th>
-                    <th>Status</th>
                     <th>Pelanggan</th>
-                    <th>Merk</th>
-                    <th>Perangkat</th>
                     <th>Jarak</th>
                     <th>Rx</th>
+                    <th>Perangkat</th>
+                    <th>Status</th>
                     <th>MAC</th>
                 </tr>
             </thead>
@@ -115,17 +114,6 @@
                 @foreach ($onus as $onu)
                     <tr>
                         <td>{{ $onu->pon_port }}/{{ $onu->onu_number }}</td>
-                        <td>
-                            @if ($uncertain)
-                                <span class='onu-badge' style='display: inline-block; width: 10px; height: 10px; padding: 0; border-radius: 50%; background: #9ca3af;' title='Tidak pasti: OLT belum terbaca' aria-label='Tidak pasti'></span>
-                            @elseif ($onu->status_code === \App\Models\OltOnu::STATUS_ONLINE)
-                                <span class='onu-badge onu-online' title='Online' aria-label='Online'></span>
-                            @elseif ($onu->status_code === null)
-                                -
-                            @else
-                                <span class='onu-badge onu-offline' title='Tidak online' aria-label='Tidak online'></span>
-                            @endif
-                        </td>
                         <td>
                             @if ($onu->customer)
                                 {{ $onu->customer->name }}
@@ -138,14 +126,24 @@
                                 <span style='opacity: 0.55;' title='Nama dari OLT, belum tertaut ke pelanggan'>{{ $onu->name ?: '-' }}</span>
                             @endif
                         </td>
-                        <td>{{ \App\Services\OnuDeviceCatalog::brand($onu->vendor) }}</td>
-                        <td>{{ \App\Services\OnuDeviceCatalog::model($onu->model) }}</td>
                         <td>{{ $onu->distance_m ? number_format($onu->distance_m, 0, ',', '.').' m' : '-' }}</td>
                         <td>
                             @if ($onu->rx_power === null)
                                 -
                             @else
                                 <span class='onu-badge onu-rx-{{ $onu->rxLevel() }}' @if ($uncertain) style='opacity: 0.5;' @endif>{{ number_format((float) $onu->rx_power, 2, ',', '.') }} dBm</span>
+                            @endif
+                        </td>
+                        <td>{{ \App\Services\OnuDeviceCatalog::model($onu->model) }}</td>
+                        <td>
+                            @if ($uncertain)
+                                <span class='onu-badge' style='display: inline-block; width: 10px; height: 10px; padding: 0; border-radius: 50%; background: #9ca3af;' title='Tidak pasti: OLT belum terbaca' aria-label='Tidak pasti'></span>
+                            @elseif ($onu->status_code === \App\Models\OltOnu::STATUS_ONLINE)
+                                <span class='onu-badge onu-online' title='Online' aria-label='Online'></span>
+                            @elseif ($onu->status_code === null)
+                                -
+                            @else
+                                <span class='onu-badge onu-offline' title='Tidak online' aria-label='Tidak online'></span>
                             @endif
                         </td>
                         <td>{{ $onu->mac ?: '-' }}</td>

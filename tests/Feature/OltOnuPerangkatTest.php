@@ -15,7 +15,7 @@ test('katalog memetakan kode yang dikenal dan membiarkan yang belum dikenal', fu
         ->and(OnuDeviceCatalog::model(''))->toBe('-');
 });
 
-test('daftar ONU menampilkan merk, perangkat, dan jarak', function () {
+test('daftar ONU menampilkan perangkat dan jarak dengan urutan kolom yang diminta', function () {
     $olt = Olt::query()->create([
         'name' => 'OLT Perangkat',
         'vendor' => 'cdata',
@@ -43,9 +43,16 @@ test('daftar ONU menampilkan merk, perangkat, dan jarak', function () {
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))
         ->get(route('olts.index', ['olt' => $olt->id]))
         ->assertOk()
-        ->assertSee('<th>Merk</th>', false)
-        ->assertSee('<th>Perangkat</th>', false)
-        ->assertSee('<th>Jarak</th>', false)
+        ->assertDontSee('<th>Merk</th>', false)
+        ->assertSeeInOrder([
+            '<th>ONU</th>',
+            '<th>Pelanggan</th>',
+            '<th>Jarak</th>',
+            '<th>Rx</th>',
+            '<th>Perangkat</th>',
+            '<th>Status</th>',
+            '<th>MAC</th>',
+        ], false)
         ->assertSee('ZXHN F477')
         ->assertSee('1.695 m')
         ->assertSee('T.Rudy');
