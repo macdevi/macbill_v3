@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Olt;
 use App\Models\OltOnu;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -126,7 +127,7 @@ class OltOnuSynchronizer
      * @param  array<int, array<string, mixed>>  $rows
      * @return int jumlah tautan pelanggan yang dilepas karena MAC berubah
      */
-    private function persist(Olt $olt, array $rows, \Illuminate\Support\Carbon $now): int
+    private function persist(Olt $olt, array $rows, Carbon $now): int
     {
         $unlinked = 0;
 
