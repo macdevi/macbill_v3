@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Olt;
 use App\Models\OltOnu;
+use App\Models\Scopes\WilayahScope;
 use Illuminate\Http\Request;
 
 class OltOnuListing
@@ -17,6 +18,8 @@ class OltOnuListing
      */
     public function for(Olt $olt, Request $request): array
     {
+        $scoped = WilayahScope::allowedIds() !== null;
+
         $base = OltOnu::query()->where('olt_id', $olt->id);
 
         $summary = [
@@ -49,9 +52,19 @@ class OltOnuListing
 
         $search = trim($request->string('q')->toString());
         if ($search !== '') {
-            $query->where(function ($where) use ($search): void {
-                $where->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('mac', 'like', '%'.$search.'%')
+            $query->where(function ($where) use ($search, $scoped): void {
+                $where->where(function ($label) use ($search, $scoped): void {
+                    $label->where(function ($match) use ($search): void {
+                        $match->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('mac', 'like', '%'.$search.'%');
+                    });
+
+                    if ($scoped) {
+                        $label->where(function ($visible): void {
+                            $visible->whereNull('customer_id')->orWhereHas('customer');
+                        });
+                    }
+                })
                     ->orWhere('model', 'like', '%'.$search.'%')
                     ->orWhere('vendor', 'like', '%'.$search.'%')
                     ->orWhereHas('customer', function ($customer) use ($search): void {
@@ -74,6 +87,7 @@ class OltOnuListing
             'filters' => ['pon' => $pon, 'status' => $status, 'q' => $search],
             'lastSync' => (clone $base)->max('synced_at'),
             'limit' => self::LIMIT,
+            'scoped' => $scoped,
         ];
     }
 }
