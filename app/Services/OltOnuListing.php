@@ -22,6 +22,10 @@ class OltOnuListing
 
         $base = OltOnu::query()->where('olt_id', $olt->id);
 
+        if ($scoped) {
+            $base->whereHas('customer');
+        }
+
         $summary = [
             'total' => (clone $base)->count(),
             'online' => (clone $base)->where('status_code', OltOnu::STATUS_ONLINE)->count(),

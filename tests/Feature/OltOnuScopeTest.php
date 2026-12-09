@@ -39,7 +39,7 @@ function onuUntukScope(Olt $olt, int $index, string $name, ?int $customerId = nu
     }
 }
 
-test('admin tidak melihat nama ONU yang tertaut ke pelanggan di luar akses', function () {
+test('admin wilayah tidak melihat ONU tertaut ke pelanggan di luar akses maupun yang belum tertaut', function () {
     $olt = oltUntukScopeOnu();
     onuUntukScope($olt, 1, 'T.Rudy', 987654);
     onuUntukScope($olt, 2, 'Budi-BelumTertaut');
@@ -51,10 +51,11 @@ test('admin tidak melihat nama ONU yang tertaut ke pelanggan di luar akses', fun
         ->get(route('olts.index', ['olt' => $olt->id]))
         ->assertOk()
         ->assertDontSee('T.Rudy')
-        ->assertSee('Budi-BelumTertaut');
+        ->assertDontSee('Budi-BelumTertaut')
+        ->assertSee('Belum ada data ONU');
 });
 
-test('pencarian admin tidak membocorkan ONU milik pelanggan di luar akses', function () {
+test('pencarian admin wilayah tidak membocorkan ONU di luar akses', function () {
     $olt = oltUntukScopeOnu();
     onuUntukScope($olt, 1, 'T.Rudy', 987654);
 
@@ -64,15 +65,18 @@ test('pencarian admin tidak membocorkan ONU milik pelanggan di luar akses', func
     $this->actingAs($admin)
         ->get(route('olts.index', ['olt' => $olt->id, 'q' => 'T.Rudy']))
         ->assertOk()
-        ->assertSee('Tidak ada ONU yang cocok');
+        ->assertDontSee('T.Rudy')
+        ->assertSee('Belum ada data ONU');
 });
 
-test('super admin tetap melihat nama ONU dari OLT', function () {
+test('super admin tetap melihat semua ONU', function () {
     $olt = oltUntukScopeOnu();
     onuUntukScope($olt, 1, 'T.Rudy', 987654);
+    onuUntukScope($olt, 2, 'Budi-BelumTertaut');
 
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))
         ->get(route('olts.index', ['olt' => $olt->id]))
         ->assertOk()
-        ->assertSee('T.Rudy');
+        ->assertSee('T.Rudy')
+        ->assertSee('Budi-BelumTertaut');
 });
