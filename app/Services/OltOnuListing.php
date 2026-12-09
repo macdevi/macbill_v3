@@ -30,7 +30,8 @@ class OltOnuListing
         $ponPorts = (clone $base)->select('pon_port')->distinct()
             ->orderBy('pon_port')->pluck('pon_port');
 
-        $query = (clone $base)->orderBy('pon_port')->orderBy('onu_number');
+        $query = (clone $base)->with('customer:id,name,pppoe_username')
+            ->orderBy('pon_port')->orderBy('onu_number');
 
         $pon = $request->integer('pon');
         if ($pon > 0) {
@@ -50,7 +51,13 @@ class OltOnuListing
         if ($search !== '') {
             $query->where(function ($where) use ($search): void {
                 $where->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('mac', 'like', '%'.$search.'%');
+                    ->orWhere('mac', 'like', '%'.$search.'%')
+                    ->orWhereHas('customer', function ($customer) use ($search): void {
+                        $customer->where(function ($match) use ($search): void {
+                            $match->where('name', 'like', '%'.$search.'%')
+                                ->orWhere('pppoe_username', 'like', '%'.$search.'%');
+                        });
+                    });
             });
         }
 

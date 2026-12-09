@@ -39,6 +39,14 @@ class OltOnu extends Model
         return $this->belongsTo(Olt::class);
     }
 
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public function rxLevel(): string
     {
         if ($this->rx_power === null) {
