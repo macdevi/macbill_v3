@@ -132,6 +132,8 @@
                                 @if ($onu->customer->pppoe_username)
                                     <br><small>{{ $onu->customer->pppoe_username }}</small>
                                 @endif
+                            @elseif (($scoped ?? false) && $onu->customer_id !== null)
+                                <span style='opacity: 0.55;' title='Tertaut ke pelanggan di luar akses Anda'>-</span>
                             @else
                                 <span style='opacity: 0.55;' title='Nama dari OLT, belum tertaut ke pelanggan'>{{ $onu->name ?: '-' }}</span>
                             @endif
