@@ -103,11 +103,12 @@
                 <tr>
                     <th>ONU</th>
                     <th>Status</th>
-                    <th>Nama</th>
                     <th>Pelanggan</th>
+                    <th>Merk</th>
+                    <th>Perangkat</th>
+                    <th>Jarak</th>
                     <th>Rx</th>
                     <th>MAC</th>
-                    <th>Perangkat</th>
                 </tr>
             </thead>
             <tbody>
@@ -125,7 +126,6 @@
                                 <span class='onu-badge onu-offline' title='Tidak online' aria-label='Tidak online'></span>
                             @endif
                         </td>
-                        <td>{{ $onu->name ?: '-' }}</td>
                         <td>
                             @if ($onu->customer)
                                 {{ $onu->customer->name }}
@@ -133,9 +133,12 @@
                                     <br><small>{{ $onu->customer->pppoe_username }}</small>
                                 @endif
                             @else
-                                -
+                                <span style='opacity: 0.55;' title='Nama dari OLT, belum tertaut ke pelanggan'>{{ $onu->name ?: '-' }}</span>
                             @endif
                         </td>
+                        <td>{{ \App\Services\OnuDeviceCatalog::brand($onu->vendor) }}</td>
+                        <td>{{ \App\Services\OnuDeviceCatalog::model($onu->model) }}</td>
+                        <td>{{ $onu->distance_m ? number_format($onu->distance_m, 0, ',', '.').' m' : '-' }}</td>
                         <td>
                             @if ($onu->rx_power === null)
                                 -
@@ -144,7 +147,6 @@
                             @endif
                         </td>
                         <td>{{ $onu->mac ?: '-' }}</td>
-                        <td>{{ trim(($onu->vendor ?? '').' '.($onu->model ?? '')) ?: '-' }}</td>
                     </tr>
                 @endforeach
             </tbody>
