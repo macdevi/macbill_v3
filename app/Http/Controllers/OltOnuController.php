@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Olt;
 use App\Models\OltOnu;
+use App\Services\CdataOnuReader;
 use App\Services\HsgqOnuReader;
 use App\Services\OltOnuListing;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,11 @@ class OltOnuController extends Controller
 {
     private const MIN_INTERVAL_SECONDS = 30;
 
+    private const READERS = [
+        'hsgq' => HsgqOnuReader::class,
+        'cdata' => CdataOnuReader::class,
+    ];
+
     public function index(Olt $olt): RedirectResponse
     {
         return redirect()->route('olts.index', ['olt' => $olt->id]);
@@ -29,14 +35,18 @@ class OltOnuController extends Controller
         return view('olts._onu-live', $listing->for($olt, $request));
     }
 
-    public function sync(Request $request, Olt $olt, HsgqOnuReader $reader): JsonResponse
+    public function sync(Request $request, Olt $olt): JsonResponse
     {
-        if ($olt->vendor !== 'hsgq') {
+        $readerClass = self::READERS[$olt->vendor] ?? null;
+
+        if ($readerClass === null) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Pembacaan ONU baru tersedia untuk OLT HSGQ.',
+                'message' => 'Pembacaan ONU baru tersedia untuk OLT HSGQ dan C-Data.',
             ], 422);
         }
+
+        $reader = app($readerClass);
 
         if (! $request->boolean('force')) {
             $last = $this->lastSync($olt);
