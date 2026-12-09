@@ -165,6 +165,7 @@ class OltOnuSynchronizer
             foreach (array_chunk($rows, 100) as $chunk) {
                 $payload = array_map(
                     fn (array $row): array => $row + [
+                        'distance_m' => null,
                         'olt_id' => $olt->id,
                         'synced_at' => $now,
                         'created_at' => $now,
@@ -176,7 +177,7 @@ class OltOnuSynchronizer
                 OltOnu::query()->upsert(
                     $payload,
                     ['olt_id', 'snmp_index'],
-                    ['pon_port', 'onu_number', 'name', 'mac', 'vendor', 'model', 'status_code', 'rx_power', 'synced_at', 'updated_at'],
+                    ['pon_port', 'onu_number', 'name', 'mac', 'vendor', 'model', 'status_code', 'rx_power', 'distance_m', 'synced_at', 'updated_at'],
                 );
             }
 

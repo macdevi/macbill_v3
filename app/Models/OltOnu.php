@@ -13,7 +13,7 @@ class OltOnu extends Model
 
     protected $fillable = [
         'olt_id', 'snmp_index', 'pon_port', 'onu_number', 'name', 'mac',
-        'vendor', 'model', 'status_code', 'rx_power', 'synced_at',
+        'vendor', 'model', 'status_code', 'rx_power', 'distance_m', 'synced_at',
     ];
 
     /**
@@ -27,6 +27,7 @@ class OltOnu extends Model
             'onu_number' => 'integer',
             'status_code' => 'integer',
             'rx_power' => 'decimal:2',
+            'distance_m' => 'integer',
             'synced_at' => 'datetime',
         ];
     }

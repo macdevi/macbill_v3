@@ -52,6 +52,8 @@ class OltOnuListing
             $query->where(function ($where) use ($search): void {
                 $where->where('name', 'like', '%'.$search.'%')
                     ->orWhere('mac', 'like', '%'.$search.'%')
+                    ->orWhere('model', 'like', '%'.$search.'%')
+                    ->orWhere('vendor', 'like', '%'.$search.'%')
                     ->orWhereHas('customer', function ($customer) use ($search): void {
                         $customer->where(function ($match) use ($search): void {
                             $match->where('name', 'like', '%'.$search.'%')
