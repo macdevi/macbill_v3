@@ -66,8 +66,8 @@ test('admin biasa tidak boleh melepas tautan', function () {
     expect((int) $onu->fresh()->customer_id)->toBe(999);
 });
 
-test('penautan ditolak untuk OLT selain HSGQ', function () {
-    $olt = oltUntukTautan('cdata');
+test('penautan ditolak untuk OLT yang belum punya pembaca ONU', function () {
+    $olt = oltUntukTautan('jolink');
 
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))
         ->post('/olts/'.$olt->id.'/onus/pppoe/link')
@@ -76,6 +76,18 @@ test('penautan ditolak untuk OLT selain HSGQ', function () {
 
 test('penautan tanpa router memberi pesan dan tidak mengubah apa pun', function () {
     $olt = oltUntukTautan();
+    $onu = onuUntukTautan($olt);
+
+    $this->actingAs(User::factory()->create(['role' => 'super_admin']))
+        ->post('/olts/'.$olt->id.'/onus/pppoe/link')
+        ->assertRedirect(route('olts.onus.pppoe', ['olt' => $olt->id]))
+        ->assertSessionHas('error');
+
+    expect($onu->fresh()->customer_id)->toBeNull();
+});
+
+test('penautan tanpa router untuk OLT C-Data juga memberi pesan', function () {
+    $olt = oltUntukTautan('cdata', '192.0.2.42');
     $onu = onuUntukTautan($olt);
 
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))
