@@ -14,8 +14,14 @@ use RuntimeException;
  * serial di 2.1.5, equipment ID di 2.1.6, kode vendor ONU di 4.1.3, nama di
  * 4.1.24, dan Rx di 3.1.7 (string dBm). Fase selain 3 disimpan sebagai
  * offline; arti kode lainnya belum diverifikasi. OLT ini tidak menyediakan
- * jarak lewat SNMP, jadi distance_m selalu null. Serial ONU disimpan di kolom
- * mac. snmp_index = nomor PON * 1000 + nomor ONU.
+ * jarak lewat SNMP, jadi distance_m selalu null.
+ *
+ * Kolom mac berisi MAC perangkat pelanggan (router) yang dipelajari OLT, dari
+ * tabel MAC 37950.1.1.5.10.3.5.1: kolom 3 berisi MAC sebagai teks dan kolom 5
+ * berisi 'PON:ONU'. Nilai ini sama dengan caller ID PPPoE. MAC hanya diisi bila
+ * tepat satu MAC dipelajari pada ONU itu; ONU dengan nol atau beberapa MAC
+ * dibiarkan kosong supaya tidak salah tautan. Serial ONU tidak disimpan.
+ * snmp_index = nomor PON * 1000 + nomor ONU.
  *
  * Agen SNMP OLT ini lambat dan paket sering hilang atau terlambat; satu
  * pembacaan lengkap bisa makan dua menit. Karena itu timeout dibuat panjang,
@@ -28,8 +34,6 @@ class JolinkOnuReader
 
     private const OID_PHASE = self::BASE.'.1.1.5';
 
-    private const OID_SERIAL = self::BASE.'.2.1.5';
-
     private const OID_MODEL = self::BASE.'.2.1.6';
 
     private const OID_RX = self::BASE.'.3.1.7';
@@ -37,6 +41,12 @@ class JolinkOnuReader
     private const OID_VENDOR = self::BASE.'.4.1.3';
 
     private const OID_NAME = self::BASE.'.4.1.24';
+
+    private const MAC_TABLE = '1.3.6.1.4.1.37950.1.1.5.10.3.5.1';
+
+    private const OID_MAC_ADDRESS = self::MAC_TABLE.'.3';
+
+    private const OID_MAC_PORT = self::MAC_TABLE.'.5';
 
     private const PHASE_ONLINE = 3;
 
@@ -54,11 +64,14 @@ class JolinkOnuReader
     public function read(Olt $olt): array
     {
         $phase = $this->byIndex($this->walk($olt, self::OID_PHASE));
-        $serials = $this->byIndex($this->walk($olt, self::OID_SERIAL));
         $models = $this->byIndex($this->walk($olt, self::OID_MODEL));
         $vendors = $this->byIndex($this->walk($olt, self::OID_VENDOR));
         $names = $this->byIndex($this->walk($olt, self::OID_NAME));
         $rx = $this->byIndex($this->walk($olt, self::OID_RX));
+        $macs = $this->uniqueMacs(
+            $this->walk($olt, self::OID_MAC_ADDRESS),
+            $this->walk($olt, self::OID_MAC_PORT),
+        );
 
         ksort($phase);
 
@@ -72,7 +85,7 @@ class JolinkOnuReader
                 'pon_port' => $pon,
                 'onu_number' => $onu,
                 'name' => $this->text($names[$index] ?? null, 100) ?? 'GPON0/'.$pon.':'.$onu,
-                'mac' => $this->text($serials[$index] ?? null, 17),
+                'mac' => $macs[$index] ?? null,
                 'vendor' => $this->text($vendors[$index] ?? null, 40),
                 'model' => $this->text($models[$index] ?? null, 40),
                 'status_code' => $this->status($rawPhase),
@@ -86,6 +99,59 @@ class JolinkOnuReader
         }
 
         return $rows;
+    }
+
+    /**
+     * Petakan MAC yang dipelajari OLT ke indeks ONU. Hanya ONU dengan tepat
+     * satu MAC berbeda yang dikembalikan.
+     *
+     * @param  array<string, string>  $addresses  kolom MAC, kunci OID
+     * @param  array<string, string>  $ports  kolom 'PON:ONU', kunci OID
+     * @return array<int, string>
+     */
+    private function uniqueMacs(array $addresses, array $ports): array
+    {
+        $portByRow = [];
+        foreach ($ports as $oid => $value) {
+            if (preg_match('#[.]([0-9]+)$#', (string) $oid, $match) !== 1) {
+                continue;
+            }
+
+            if (preg_match('#^\s*"?([0-9]+):([0-9]+)"?\s*$#', $value, $port) !== 1) {
+                continue;
+            }
+
+            if ((int) $port[2] >= self::INDEX_STEP) {
+                continue;
+            }
+
+            $portByRow[$match[1]] = (int) $port[1] * self::INDEX_STEP + (int) $port[2];
+        }
+
+        $perOnu = [];
+        foreach ($addresses as $oid => $value) {
+            if (preg_match('#[.]([0-9]+)$#', (string) $oid, $match) !== 1) {
+                continue;
+            }
+
+            $index = $portByRow[$match[1]] ?? null;
+            $mac = strtolower(trim($value, " \t\n\r\0\x0B\""));
+
+            if ($index === null || preg_match('/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/', $mac) !== 1) {
+                continue;
+            }
+
+            $perOnu[$index][$mac] = true;
+        }
+
+        $result = [];
+        foreach ($perOnu as $index => $found) {
+            if (count($found) === 1) {
+                $result[$index] = (string) array_key_first($found);
+            }
+        }
+
+        return $result;
     }
 
     private function status(string $raw): ?int
