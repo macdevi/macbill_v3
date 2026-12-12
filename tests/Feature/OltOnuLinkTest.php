@@ -67,7 +67,7 @@ test('admin biasa tidak boleh melepas tautan', function () {
 });
 
 test('penautan ditolak untuk OLT yang belum punya pembaca ONU', function () {
-    $olt = oltUntukTautan('jolink');
+    $olt = oltUntukTautan('lain');
 
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))
         ->post('/olts/'.$olt->id.'/onus/pppoe/link')

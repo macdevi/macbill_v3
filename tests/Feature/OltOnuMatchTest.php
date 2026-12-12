@@ -28,7 +28,7 @@ test('tamu diarahkan ke halaman masuk', function () {
 });
 
 test('pencocokan ditolak untuk OLT yang belum punya pembaca ONU', function () {
-    $olt = oltUntukPencocokan('jolink');
+    $olt = oltUntukPencocokan('lain');
 
     $this->actingAs(superAdminUntukPencocokan())
         ->get('/olts/'.$olt->id.'/onus/pppoe')
