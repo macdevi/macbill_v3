@@ -19,6 +19,8 @@ class OltOnuSynchronizer
 {
     public const MIN_INTERVAL_SECONDS = 30;
 
+    private const LOCK_SECONDS = 300;
+
     private const READERS = [
         'hsgq' => HsgqOnuReader::class,
         'cdata' => CdataOnuReader::class,
@@ -44,7 +46,7 @@ class OltOnuSynchronizer
             return $this->skipped('Data masih baru, OLT tidak dibaca ulang.');
         }
 
-        $lock = Cache::lock('olt-onu-sync:'.$olt->id, 120);
+        $lock = Cache::lock('olt-onu-sync:'.$olt->id, self::LOCK_SECONDS);
 
         if (! $lock->get()) {
             return $this->skipped('Sinkronisasi sedang berjalan.');

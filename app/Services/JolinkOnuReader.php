@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\Olt;
+use App\Models\OltOnu;
 use RuntimeException;
-use Throwable;
 
 /**
  * Membaca daftar ONU dari OLT Jo-Link (V-SOL V1600GS, GPON, enterprise 37950).
@@ -17,8 +17,10 @@ use Throwable;
  * jarak lewat SNMP, jadi distance_m selalu null. Serial ONU disimpan di kolom
  * mac. snmp_index = nomor PON * 1000 + nomor ONU.
  *
- * Lewat IP publik, paket SNMP ke OLT ini kadang hilang. Timeout dibuat pendek
- * dengan beberapa kali ulang supaya paket yang hilang cepat pulih.
+ * Agen SNMP OLT ini lambat dan paket sering hilang atau terlambat; satu
+ * pembacaan lengkap bisa makan dua menit. Karena itu timeout dibuat panjang,
+ * dan semua walk wajib berhasil: bila ada yang gagal, pembacaan dianggap
+ * gagal supaya data lama tidak tertimpa nilai kosong.
  */
 class JolinkOnuReader
 {
@@ -38,9 +40,9 @@ class JolinkOnuReader
 
     private const PHASE_ONLINE = 3;
 
-    private const TIMEOUT_US = 2000000;
+    private const TIMEOUT_US = 5000000;
 
-    private const RETRIES = 4;
+    private const RETRIES = 2;
 
     private const MAX_ONUS = 1024;
 
@@ -52,11 +54,11 @@ class JolinkOnuReader
     public function read(Olt $olt): array
     {
         $phase = $this->byIndex($this->walk($olt, self::OID_PHASE));
-        $serials = $this->byIndex($this->optionalWalk($olt, self::OID_SERIAL));
-        $models = $this->byIndex($this->optionalWalk($olt, self::OID_MODEL));
-        $vendors = $this->byIndex($this->optionalWalk($olt, self::OID_VENDOR));
-        $names = $this->byIndex($this->optionalWalk($olt, self::OID_NAME));
-        $rx = $this->byIndex($this->optionalWalk($olt, self::OID_RX));
+        $serials = $this->byIndex($this->walk($olt, self::OID_SERIAL));
+        $models = $this->byIndex($this->walk($olt, self::OID_MODEL));
+        $vendors = $this->byIndex($this->walk($olt, self::OID_VENDOR));
+        $names = $this->byIndex($this->walk($olt, self::OID_NAME));
+        $rx = $this->byIndex($this->walk($olt, self::OID_RX));
 
         ksort($phase);
 
@@ -93,8 +95,8 @@ class JolinkOnuReader
         }
 
         return (int) $match[1] === self::PHASE_ONLINE
-            ? \App\Models\OltOnu::STATUS_ONLINE
-            : \App\Models\OltOnu::STATUS_OFFLINE;
+            ? OltOnu::STATUS_ONLINE
+            : OltOnu::STATUS_OFFLINE;
     }
 
     /**
@@ -145,19 +147,6 @@ class JolinkOnuReader
         }
 
         return $result;
-    }
-
-    /**
-     * @param  non-empty-string  $oid
-     * @return array<string, string>
-     */
-    private function optionalWalk(Olt $olt, string $oid): array
-    {
-        try {
-            return $this->walk($olt, $oid);
-        } catch (Throwable) {
-            return [];
-        }
     }
 
     /**
