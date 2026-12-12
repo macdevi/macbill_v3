@@ -22,6 +22,7 @@ class OltOnuSynchronizer
     private const READERS = [
         'hsgq' => HsgqOnuReader::class,
         'cdata' => CdataOnuReader::class,
+        'jolink' => JolinkOnuReader::class,
     ];
 
     /**
@@ -32,7 +33,7 @@ class OltOnuSynchronizer
         $readerClass = self::READERS[$olt->vendor] ?? null;
 
         if ($readerClass === null) {
-            return $this->result(false, 'Pembacaan ONU baru tersedia untuk OLT HSGQ dan C-Data.', 422);
+            return $this->result(false, 'Pembacaan ONU baru tersedia untuk OLT HSGQ, C-Data, dan Jo-Link.', 422);
         }
 
         $lastAttempt = $olt->last_attempt_at;
@@ -57,7 +58,7 @@ class OltOnuSynchronizer
     }
 
     /**
-     * @param  HsgqOnuReader|CdataOnuReader  $reader
+     * @param  HsgqOnuReader|CdataOnuReader|JolinkOnuReader  $reader
      * @return array{ok: bool, skipped: bool, message: string, http: int, count?: int}
      */
     private function run(Olt $olt, object $reader): array

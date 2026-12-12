@@ -4,6 +4,7 @@ use App\Models\Olt;
 use App\Models\User;
 use App\Services\CdataOnuReader;
 use App\Services\HsgqOnuReader;
+use App\Services\JolinkOnuReader;
 use Mockery\MockInterface;
 
 function oltUntukSinkron(string $vendor = 'hsgq'): Olt
@@ -97,8 +98,40 @@ test('sinkron OLT C-Data memakai pembaca C-Data dan menyimpan ONU offline tanpa 
     ]);
 });
 
-test('sinkron ditolak untuk OLT yang belum punya pembaca ONU', function () {
+test('sinkron OLT Jo-Link memakai pembaca Jo-Link dan menyimpan serial serta jarak kosong', function () {
     $olt = oltUntukSinkron('jolink');
+
+    $this->mock(JolinkOnuReader::class, function (MockInterface $mock) {
+        $mock->shouldReceive('read')->once()->andReturn([[
+            'snmp_index' => 1001,
+            'pon_port' => 1,
+            'onu_number' => 1,
+            'name' => '008.GarasiHari',
+            'mac' => 'ZTEGc85e0d08',
+            'vendor' => 'ZTEG',
+            'model' => 'F609V5.3',
+            'status_code' => 1,
+            'rx_power' => -18.04,
+            'distance_m' => null,
+        ]]);
+    });
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/olts/'.$olt->id.'/onus/sync')
+        ->assertOk()
+        ->assertJson(['ok' => true, 'skipped' => false, 'count' => 1]);
+
+    $this->assertDatabaseHas('olt_onus', [
+        'olt_id' => $olt->id,
+        'snmp_index' => 1001,
+        'name' => '008.GarasiHari',
+        'status_code' => 1,
+        'distance_m' => null,
+    ]);
+});
+
+test('sinkron ditolak untuk OLT yang belum punya pembaca ONU', function () {
+    $olt = oltUntukSinkron('lain');
 
     $this->actingAs(User::factory()->create())
         ->postJson('/olts/'.$olt->id.'/onus/sync')
