@@ -16,6 +16,9 @@ use Throwable;
  * offline; arti kode lainnya belum diverifikasi. OLT ini tidak menyediakan
  * jarak lewat SNMP, jadi distance_m selalu null. Serial ONU disimpan di kolom
  * mac. snmp_index = nomor PON * 1000 + nomor ONU.
+ *
+ * Lewat IP publik, paket SNMP ke OLT ini kadang hilang. Timeout dibuat pendek
+ * dengan beberapa kali ulang supaya paket yang hilang cepat pulih.
  */
 class JolinkOnuReader
 {
@@ -35,9 +38,9 @@ class JolinkOnuReader
 
     private const PHASE_ONLINE = 3;
 
-    private const TIMEOUT_US = 8000000;
+    private const TIMEOUT_US = 2000000;
 
-    private const RETRIES = 1;
+    private const RETRIES = 4;
 
     private const MAX_ONUS = 1024;
 
