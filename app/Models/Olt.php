@@ -16,7 +16,7 @@ class Olt extends Model
     ];
 
     /** Vendor yang sudah punya pembaca ONU, sehingga bisa dicocokkan ke pelanggan. */
-    public const ONU_VENDORS = ['hsgq', 'cdata'];
+    public const ONU_VENDORS = ['hsgq', 'cdata', 'jolink'];
 
     protected $fillable = [
         'name', 'vendor', 'host', 'snmp_port', 'snmp_version',
