@@ -120,7 +120,8 @@ class OltOnuSynchronizer
             'empty_suspect' => false,
         ])->save();
 
-        $message = count($rows).' ONU terbaca pukul '.$now->format('H:i:s').'.';
+        $message = count($rows).' ONU terbaca pukul '
+            .$now->copy()->timezone('Asia/Jakarta')->format('H:i:s').' WIB.';
 
         if ($unlinked > 0) {
             $message .= ' '.$unlinked.' tautan pelanggan dilepas karena perangkat ONU berubah.';
