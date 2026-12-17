@@ -334,11 +334,73 @@
                     <label for="favicon-file">Unggah gambar baru</label>
                     <input id="favicon-file" name="favicon" type="file" accept="image/png,image/jpeg,image/webp" required>
                     <p class="settings-help">
-                        PNG, JPG, atau WebP, minimal 64 x 64 piksel, maksimal 1 MB. Gambar dipotong persegi dari tengah,
-                        jadi gunakan gambar persegi yang sederhana. Browser menyimpan ikon cukup lama, jadi perubahan
+                        PNG, JPG, atau WebP, minimal 64 x 64 piksel, maksimal 1 MB. Atur mode, zoom, dan posisi di bawah; pratinjau menunjukkan hasilnya. Browser menyimpan ikon cukup lama, jadi perubahan
                         kadang baru terlihat setelah refresh keras atau membuka ulang tab.
                     </p>
                 </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label>Pratinjau dan penyesuaian</label>
+                    <canvas id="fav-canvas" width="128" height="128"
+                        style="width:128px;height:128px;border:1px solid #8884;border-radius:8px;background:repeating-conic-gradient(#8883 0% 25%, transparent 0% 50%) 50% / 16px 16px"></canvas>
+                    <div style="display:grid;gap:10px;margin-top:12px;max-width:360px">
+                        <label>Mode
+                            <select name="fit" id="fav-fit">
+                                <option value="contain">Pas semua (tidak terpotong)</option>
+                                <option value="cover">Potong tengah</option>
+                            </select>
+                        </label>
+                        <label>Zoom <output id="fav-zoom-out">1,00×</output>
+                            <input type="range" name="zoom" id="fav-zoom" min="0.5" max="3" step="0.05" value="1">
+                        </label>
+                        <label>Geser horizontal <output id="fav-x-out">0%</output>
+                            <input type="range" name="shift_x" id="fav-x" min="-50" max="50" step="1" value="0">
+                        </label>
+                        <label>Geser vertikal <output id="fav-y-out">0%</output>
+                            <input type="range" name="shift_y" id="fav-y" min="-50" max="50" step="1" value="0">
+                        </label>
+                        <label>Latar
+                            <select name="bg" id="fav-bg">
+                                <option value="transparent">Transparan</option>
+                                <option value="white">Putih</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                <script>
+                (function () {
+                    var file = document.getElementById('favicon-file');
+                    if (!file) return;
+                    var form = file.form, c = document.getElementById('fav-canvas'), ctx = c.getContext('2d'), S = c.width, img = null;
+                    function v(n) { return form.elements[n].value; }
+                    function draw() {
+                        ctx.clearRect(0, 0, S, S);
+                        if (v('bg') === 'white') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S); }
+                        if (!img) return;
+                        var w = img.naturalWidth, h = img.naturalHeight, z = parseFloat(v('zoom')) || 1;
+                        var base = v('fit') === 'cover' ? Math.max(S / w, S / h) : Math.min(S / w, S / h);
+                        var dw = w * base * z, dh = h * base * z;
+                        var dx = (S - dw) / 2 + (parseFloat(v('shift_x')) || 0) / 100 * S;
+                        var dy = (S - dh) / 2 + (parseFloat(v('shift_y')) || 0) / 100 * S;
+                        ctx.drawImage(img, dx, dy, dw, dh);
+                    }
+                    function labels() {
+                        document.getElementById('fav-zoom-out').textContent = (parseFloat(v('zoom')) || 1).toFixed(2).replace('.', ',') + '×';
+                        document.getElementById('fav-x-out').textContent = v('shift_x') + '%';
+                        document.getElementById('fav-y-out').textContent = v('shift_y') + '%';
+                    }
+                    file.addEventListener('change', function () {
+                        var f = file.files && file.files[0];
+                        if (!f) { img = null; draw(); return; }
+                        var u = URL.createObjectURL(f), i = new Image();
+                        i.onload = function () { img = i; draw(); URL.revokeObjectURL(u); };
+                        i.src = u;
+                    });
+                    form.addEventListener('input', function () { labels(); draw(); });
+                    form.addEventListener('change', function () { labels(); draw(); });
+                    labels(); draw();
+                })();
+                </script>
 
                 <div class="settings-save-row">
                     <p>Ikon yang sama dipakai di semua halaman.</p>

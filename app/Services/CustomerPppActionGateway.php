@@ -330,6 +330,7 @@ class CustomerPppActionGateway
                 )->toIso8601String(),
             ];
         } catch (\Throwable $e) {
+            report($e);
             throw new \RuntimeException(
                 'Tindakan router tidak selesai atau hasilnya belum dapat dipastikan.'
             );
@@ -394,6 +395,7 @@ class CustomerPppActionGateway
                 )->toIso8601String(),
             ];
         } catch (\Throwable $e) {
+            report($e);
             throw new \RuntimeException(
                 'Tindakan router tidak selesai atau hasilnya belum dapat dipastikan.'
             );
@@ -511,6 +513,7 @@ class CustomerPppActionGateway
                 'verified_at' => $verifiedAt(),
             ];
         } catch (\Throwable $e) {
+            report($e);
             throw new \RuntimeException(
                 'Tindakan router tidak selesai atau hasilnya belum dapat dipastikan.'
             );

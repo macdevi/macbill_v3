@@ -197,7 +197,7 @@ class UserManagementController extends Controller
             'password' => [
                 $user ? 'nullable' : 'required',
                 'string',
-                Password::min(10)->letters()->numbers(),
+                Password::min(6),
             ],
         ], [
             'username.regex' => 'Username hanya boleh huruf, angka, titik, garis bawah, atau strip (tanpa @ dan spasi).',

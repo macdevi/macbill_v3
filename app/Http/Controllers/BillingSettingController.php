@@ -179,6 +179,11 @@ class BillingSettingController extends Controller
 
         $request->validate([
             'favicon' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
+            'fit' => ['nullable', 'in:contain,cover'],
+            'zoom' => ['nullable', 'numeric', 'between:0.5,3'],
+            'shift_x' => ['nullable', 'numeric', 'between:-50,50'],
+            'shift_y' => ['nullable', 'numeric', 'between:-50,50'],
+            'bg' => ['nullable', 'in:transparent,white'],
         ], [
             'favicon.required' => 'Pilih gambar terlebih dahulu.',
             'favicon.file' => 'Berkas gambar tidak valid.',
@@ -188,7 +193,14 @@ class BillingSettingController extends Controller
         ]);
 
         try {
-            FaviconMaker::store($request->file('favicon'));
+            FaviconMaker::store(
+                $request->file('favicon'),
+                (string) $request->input('fit', 'contain'),
+                (float) $request->input('zoom', 1),
+                (float) $request->input('shift_x', 0) / 100,
+                (float) $request->input('shift_y', 0) / 100,
+                (string) $request->input('bg', 'transparent'),
+            );
         } catch (\RuntimeException $e) {
             throw ValidationException::withMessages(['favicon' => $e->getMessage()]);
         }
