@@ -423,13 +423,13 @@
             @csrf
             @method('PUT')
 
-            <details class="settings-section settings-menu" {{ $errors->hasAny(['login_command', 'login_title', 'login_tagline', 'login_modules', 'login_spinner', 'login_message', 'login_splash', 'login_rain', 'login_accent']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
+            <details class="settings-section settings-menu" {{ $errors->hasAny(['login_headline', 'login_tagline', 'login_points', 'login_form_title', 'login_message', 'login_accent']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
                     <span class="settings-number" aria-hidden="true">09</span>
                     <div>
                         <h2 id="login-screen-heading">Tampilan login</h2>
-                        <p>Teks layar pembuka dan terminal pada halaman masuk.</p>
+                        <p>Teks dan warna aksen pada halaman masuk.</p>
                     </div>
                     </div>
                 </summary>
@@ -444,34 +444,28 @@
                 </p>
 
                 <div class="settings-field" style="margin-top:18px">
-                    <label for="login-command">Perintah pembuka</label>
-                    <input id="login-command" name="login_command" required maxlength="80"
-                        value="{{ old('login_command', $loginForm['command']) }}">
-                </div>
-
-                <div class="settings-field" style="margin-top:18px">
-                    <label for="login-title">Baris judul</label>
-                    <input id="login-title" name="login_title" required maxlength="120"
-                        value="{{ old('login_title', $loginForm['title']) }}">
+                    <label for="login-headline">Judul utama</label>
+                    <input id="login-headline" name="login_headline" required maxlength="100"
+                        value="{{ old('login_headline', $loginForm['headline']) }}">
+                    <p class="settings-help">Apit kata yang ingin ditebalkan dengan tanda bintang, misalnya <code>*jaringan*</code>.</p>
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
                     <label for="login-tagline">Tagline</label>
                     <input id="login-tagline" name="login_tagline" required maxlength="80"
                         value="{{ old('login_tagline', $loginForm['tagline']) }}">
-                    <p class="settings-help">Tampil juga di layar pembuka setelah nama usaha.</p>
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
-                    <label for="login-modules">Modul yang dimuat</label>
-                    <textarea id="login-modules" name="login_modules" rows="4" required maxlength="400">{{ old('login_modules', implode("\n", (array) $loginForm['modules'])) }}</textarea>
-                    <p class="settings-help">Satu modul per baris, maksimal 6 baris dan 30 karakter per baris.</p>
+                    <label for="login-points">Poin keunggulan</label>
+                    <textarea id="login-points" name="login_points" rows="4" required maxlength="400">{{ old('login_points', implode("\n", (array) $loginForm['points'])) }}</textarea>
+                    <p class="settings-help">Satu poin per baris, maksimal 4 baris dan 60 karakter per baris.</p>
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
-                    <label for="login-spinner">Teks langkah terakhir</label>
-                    <input id="login-spinner" name="login_spinner" required maxlength="60"
-                        value="{{ old('login_spinner', $loginForm['spinner']) }}">
+                    <label for="login-form-title">Judul form</label>
+                    <input id="login-form-title" name="login_form_title" required maxlength="40"
+                        value="{{ old('login_form_title', $loginForm['form_title']) }}">
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
@@ -481,35 +475,56 @@
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
-                    <label for="login-accent">Warna terminal</label>
+                    <label for="login-accent">Warna aksen</label>
                     <select id="login-accent" name="login_accent" required>
                         @foreach(\App\Services\LoginScreen::ACCENTS as $key => $accent)
                             <option value="{{ $key }}" @selected(old('login_accent', $loginForm['accent']) === $key)>{{ $accent['label'] }}</option>
                         @endforeach
                     </select>
+                    <p class="settings-help">Mengubah warna tombol, fokus isian, dan latar panel kiri, di mode terang maupun gelap.</p>
                 </div>
 
-                <div class="settings-field" style="margin-top:18px">
-                    <label for="login-splash">Layar pembuka (nama usaha)</label>
-                    <select id="login-splash" name="login_splash" required>
-                        <option value="1" @selected((string) old('login_splash', (int) $loginForm['splash']) === '1')>Tampilkan</option>
-                        <option value="0" @selected((string) old('login_splash', (int) $loginForm['splash']) === '0')>Sembunyikan</option>
-                    </select>
+                <p class="settings-help" style="margin-top:18px">Pratinjau (mengikuti tema yang sedang dipakai):</p>
+                <style>
+                    .lgp{display:grid;grid-template-columns:1.15fr 1fr;min-height:250px;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden;font-size:12px;color:var(--ui-text)}
+                    .lgp-hero{padding:18px 16px;background:var(--pv-art);display:flex;flex-direction:column;gap:8px}
+                    .lgp-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+                    .lgp-mark{width:22px;height:22px;border-radius:7px;border:1px solid var(--ui-line);background:var(--ui-surface-soft);display:inline-block;position:relative}
+                    .lgp-mark::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pv-accent)}
+                    .lgp-h{font-size:17px;font-weight:700;line-height:1.25;margin-top:8px}
+                    .lgp-h b{color:var(--pv-accent)}
+                    .lgp-lead{color:var(--ui-muted);line-height:1.5}
+                    .lgp-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
+                    .lgp-list li{display:flex;gap:6px;align-items:flex-start}
+                    .lgp-list i{font-style:normal;color:var(--pv-accent);font-weight:700}
+                    .lgp-panel{display:grid;place-items:center;padding:14px;background:var(--ui-bg)}
+                    .lgp-card{width:100%;display:grid;gap:7px;padding:14px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-surface)}
+                    .lgp-card strong{font-size:14px}
+                    .lgp-card small{color:var(--ui-muted);font-size:11px}
+                    .lgp-field{height:24px;border:1px solid var(--ui-line-strong);border-radius:6px;background:var(--ui-input)}
+                    .lgp-btn{display:grid;place-items:center;height:28px;border-radius:7px;background:var(--pv-primary);color:#fff;font-weight:600}
+                    @media(max-width:560px){.lgp{grid-template-columns:1fr}}
+                </style>
+                <div class="lgp" id="login-preview" aria-live="polite">
+                    <div class="lgp-hero">
+                        <div class="lgp-brand"><span class="lgp-mark"></span><span id="pv-name"></span></div>
+                        <div class="lgp-h" id="pv-head"></div>
+                        <div class="lgp-lead" id="pv-tag"></div>
+                        <ul class="lgp-list" id="pv-points"></ul>
+                    </div>
+                    <div class="lgp-panel">
+                        <div class="lgp-card">
+                            <strong id="pv-form"></strong>
+                            <small id="pv-msg"></small>
+                            <span class="lgp-field"></span>
+                            <span class="lgp-field"></span>
+                            <span class="lgp-btn">Masuk</span>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="settings-field" style="margin-top:18px">
-                    <label for="login-rain">Hujan karakter di latar</label>
-                    <select id="login-rain" name="login_rain" required>
-                        <option value="1" @selected((string) old('login_rain', (int) $loginForm['rain']) === '1')>Tampilkan</option>
-                        <option value="0" @selected((string) old('login_rain', (int) $loginForm['rain']) === '0')>Sembunyikan</option>
-                    </select>
-                </div>
-
-                <p class="settings-help" style="margin-top:18px">Pratinjau:</p>
-                <pre class="settings-preview" id="login-preview" aria-live="polite"></pre>
 
                 <div class="settings-save-row">
-                    <p>Lihat hasilnya dengan keluar lalu membuka halaman login.</p>
+                    <p>Pratinjau hanya perkiraan. Hasil akhir terlihat di halaman login.</p>
                     <div>
                         <button class="settings-save settings-save-secondary" type="submit" name="reset" value="1" formnovalidate
                             onclick="return confirm('Kembalikan tampilan login ke bawaan?')">Kembalikan bawaan</button>
@@ -524,19 +539,34 @@
         (function () {
             var f = document.getElementById('login-screen-form');
             if (!f) return;
-            var box = document.getElementById('login-preview');
+            var ACC = @json(\App\Services\LoginScreen::ACCENTS);
+            var pv = document.getElementById('login-preview');
             var name = f.dataset.name, slug = f.dataset.slug;
             function sub(t) { return t.replace(/\{nama\}/g, name).replace(/\{slug\}/g, slug); }
             function val(n) { return f.elements[n].value; }
+            function esc(t) {
+                return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
             function render() {
-                var mods = val('login_modules').split(/\r?\n/)
-                    .map(function (s) { return s.trim(); })
-                    .filter(Boolean).slice(0, 6);
-                var out = [sub(val('login_command')), sub(val('login_title')), sub(val('login_tagline'))];
-                mods.forEach(function (m) { out.push(sub(m).padEnd(26, '.') + ' [ OK ]'); });
-                out.push('* ' + sub(val('login_spinner')) + ' selesai', '', sub(val('login_message')), '', 'login: _');
-                box.textContent = out.join('\n');
-                box.dataset.accent = val('login_accent');
+                var mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+                var p = (ACC[val('login_accent')] || ACC.teal)[mode];
+                pv.style.setProperty('--pv-accent', p[0]);
+                pv.style.setProperty('--pv-primary', p[1]);
+                pv.style.setProperty('--pv-art', 'radial-gradient(ellipse at 45% 42%,' + p[4] + ' 0%,' + p[5] + ' 48%,' + p[6] + ' 90%)');
+                document.getElementById('pv-name').textContent = name;
+                document.getElementById('pv-head').innerHTML = esc(sub(val('login_headline'))).replace(/\*(.+?)\*/g, '<b>$1</b>');
+                document.getElementById('pv-tag').textContent = sub(val('login_tagline'));
+                document.getElementById('pv-form').textContent = sub(val('login_form_title'));
+                document.getElementById('pv-msg').textContent = sub(val('login_message'));
+                var list = document.getElementById('pv-points');
+                list.innerHTML = '';
+                val('login_points').split(/\r?\n/).map(function (s) { return s.trim(); })
+                    .filter(Boolean).slice(0, 4).forEach(function (s) {
+                        var li = document.createElement('li');
+                        li.innerHTML = '<i>&#10003;</i>';
+                        li.appendChild(document.createTextNode(sub(s)));
+                        list.appendChild(li);
+                    });
             }
             f.addEventListener('input', render);
             f.addEventListener('change', render);
@@ -544,6 +574,7 @@
                 var holder = event.target.closest('details');
                 if (holder) holder.open = true;
             }, true);
+            new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
             render();
         })();
         </script>

@@ -102,46 +102,42 @@ class BillingSettingController extends Controller
         $line = ['required', 'string', 'regex:/^[^\r\n]*$/'];
 
         $data = $request->validate([
-            'login_command' => [...$line, 'max:80'],
-            'login_title' => [...$line, 'max:120'],
+            'login_headline' => [...$line, 'max:100'],
             'login_tagline' => [...$line, 'max:80'],
-            'login_modules' => ['required', 'string', 'max:400'],
-            'login_spinner' => [...$line, 'max:60'],
+            'login_points' => ['required', 'string', 'max:400'],
+            'login_form_title' => [...$line, 'max:40'],
             'login_message' => [...$line, 'max:100'],
-            'login_splash' => ['required', 'boolean'],
-            'login_rain' => ['required', 'boolean'],
             'login_accent' => ['required', Rule::in(array_keys(LoginScreen::ACCENTS))],
         ], [
-            'login_command.regex' => 'Perintah pembuka harus satu baris.',
-            'login_title.regex' => 'Baris judul harus satu baris.',
+            'login_headline.regex' => 'Judul utama harus satu baris.',
             'login_tagline.regex' => 'Tagline harus satu baris.',
-            'login_spinner.regex' => 'Teks spinner harus satu baris.',
+            'login_form_title.regex' => 'Judul form harus satu baris.',
             'login_message.regex' => 'Pesan sebelum login harus satu baris.',
-            'login_accent.in' => 'Warna terminal tidak valid.',
+            'login_accent.in' => 'Warna aksen tidak valid.',
         ]);
 
-        $modules = array_values(array_filter(
-            array_map('trim', preg_split('/\r\n|\r|\n/', $data['login_modules']) ?: []),
-            fn ($module) => $module !== ''
+        $points = array_values(array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', $data['login_points']) ?: []),
+            fn ($point) => $point !== ''
         ));
 
-        if ($modules === [] || count($modules) > 6) {
+        if ($points === [] || count($points) > 4) {
             throw ValidationException::withMessages([
-                'login_modules' => 'Isi 1 sampai 6 baris modul, satu modul per baris.',
+                'login_points' => 'Isi 1 sampai 4 poin, satu poin per baris.',
             ]);
         }
 
-        foreach ($modules as $module) {
-            if (mb_strlen($module) > 30) {
+        foreach ($points as $point) {
+            if (mb_strlen($point) > 60) {
                 throw ValidationException::withMessages([
-                    'login_modules' => 'Setiap nama modul maksimal 30 karakter.',
+                    'login_points' => 'Setiap poin maksimal 60 karakter.',
                 ]);
             }
         }
 
         $allowed = array_map(fn ($marker) => trim($marker, '{}'), LoginScreen::PLACEHOLDERS);
 
-        foreach (['login_command', 'login_title', 'login_tagline', 'login_spinner', 'login_message', 'login_modules'] as $field) {
+        foreach (['login_headline', 'login_tagline', 'login_points', 'login_form_title', 'login_message'] as $field) {
             preg_match_all('/\{([a-z_]+)\}/', (string) $data[$field], $found);
             $unknown = array_values(array_diff($found[1], $allowed));
 
@@ -153,14 +149,11 @@ class BillingSettingController extends Controller
         }
 
         $settings->forceFill(['login_screen' => [
-            'command' => trim($data['login_command']),
-            'title' => trim($data['login_title']),
+            'headline' => trim($data['login_headline']),
             'tagline' => trim($data['login_tagline']),
-            'modules' => $modules,
-            'spinner' => trim($data['login_spinner']),
+            'points' => $points,
+            'form_title' => trim($data['login_form_title']),
             'message' => trim($data['login_message']),
-            'splash' => (bool) $data['login_splash'],
-            'rain' => (bool) $data['login_rain'],
             'accent' => $data['login_accent'],
         ]])->save();
 
