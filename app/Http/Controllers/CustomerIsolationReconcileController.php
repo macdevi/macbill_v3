@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\CustomerNetworkAction;
 use App\Services\CustomerIsolation;
 use App\Services\CustomerIsolationReconciler;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CustomerIsolationReconcileController extends Controller
@@ -14,7 +15,7 @@ class CustomerIsolationReconcileController extends Controller
         Request $request,
         Customer $customer,
         CustomerIsolationReconciler $reconciler
-    ) {
+    ): RedirectResponse {
         abort_unless(
             CustomerIsolation::available(),
             503,

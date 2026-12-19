@@ -42,6 +42,9 @@ class CustomerIsolationReconciler
         return 'unknown';
     }
 
+    /**
+     * @return array{result: string, message: string}
+     */
     private function out(string $result, string $message): array
     {
         return ['result' => $result, 'message' => $message];
@@ -63,7 +66,10 @@ class CustomerIsolationReconciler
             return $this->out('skipped', 'Tindakan ini tidak perlu diperiksa.');
         }
 
-        $ctx = (array) $action->context;
+        $raw = $action->getAttribute('context');
+        /** @var array<string, mixed> $ctx */
+        $ctx = is_array($raw) ? $raw : [];
+
         $username = (string) ($ctx['username'] ?? '');
         $normal = (string) ($ctx['normal_profile'] ?? '');
         $isolation = (string) ($ctx['isolation_profile'] ?? '');
@@ -71,8 +77,8 @@ class CustomerIsolationReconciler
         $customer = Customer::withoutGlobalScopes()->find($action->customer_id);
 
         if (
-            ! $router
-            || ! $customer
+            ! $router instanceof NetworkRouter
+            || ! $customer instanceof Customer
             || $username === ''
             || $customer->pppoe_username !== $username
             || (int) $customer->network_router_id !== (int) $router->id
@@ -88,17 +94,18 @@ class CustomerIsolationReconciler
             return $this->out('unknown', 'Router tidak dapat dibaca. Coba lagi nanti.');
         }
 
-        $verdict = self::decide($action->kind, $profile, $normal, $isolation);
+        $verdict = self::decide((string) $action->kind, $profile, $normal, $isolation);
 
         if ($verdict === 'unknown') {
             return $this->out('unknown', "Profil akun di router ('{$profile}') tidak cocok dengan profil normal maupun isolir. Periksa manual.");
         }
 
-        $by = $actor?->name ?? 'Sinkron otomatis';
+        $by = $actor->name ?? 'Sinkron otomatis';
         $now = CarbonImmutable::now(InvoicePeriod::TZ);
+        $pauseId = (int) ($ctx['pause_id'] ?? 0);
 
         return DB::transaction(function () use (
-            $action, $ctx, $verdict, $profile, $by, $now
+            $action, $pauseId, $verdict, $profile, $by, $now
         ) {
             $customer = Customer::withoutGlobalScopes()
                 ->whereKey($action->customer_id)->lockForUpdate()->firstOrFail();
@@ -138,12 +145,12 @@ class CustomerIsolationReconciler
             }
 
             if ($locked->kind === 'restore') {
-                if (! $pause || (int) $pause->id !== (int) ($ctx['pause_id'] ?? 0)) {
+                if (! $pause || (int) $pause->id !== $pauseId) {
                     return $this->out('unknown', 'Riwayat isolir berubah. Periksa manual.');
                 }
 
                 $resumeOn = max(
-                    $pause->paused_from->format('Y-m-d'),
+                    CarbonImmutable::parse($pause->paused_from)->format('Y-m-d'),
                     $when->format('Y-m-d')
                 );
 
