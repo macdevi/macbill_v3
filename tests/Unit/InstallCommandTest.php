@@ -12,7 +12,7 @@ function installAnswers($command, array $answers)
         ->expectsQuestion('Nama lengkap', $answers['name'])
         ->expectsQuestion('Email', $answers['email'])
         ->expectsQuestion('Username (3-50 karakter: huruf, angka, titik, garis bawah, strip)', $answers['username'])
-        ->expectsQuestion('Kata sandi (minimal 6 karakter, huruf dan angka)', $answers['password'])
+        ->expectsQuestion('Kata sandi (minimal 6 karakter)', $answers['password'])
         ->expectsQuestion('Ulangi kata sandi', $answers['confirm']);
 }
 
