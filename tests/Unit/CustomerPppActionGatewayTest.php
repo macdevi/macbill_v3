@@ -2,6 +2,9 @@
 
 use App\Models\NetworkRouter;
 use App\Services\CustomerPppActionGateway;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 class FakeCustomerPppActionGateway extends CustomerPppActionGateway
 {

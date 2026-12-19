@@ -219,6 +219,26 @@ class CustomerPppActionGateway
     }
 
     /**
+     * MikroTik tidak selalu langsung memperbarui daftar sesi setelah
+     * /ppp/active/remove. Baca ulang beberapa kali sebelum menyimpulkan
+     * bahwa sesi lama belum terputus.
+     */
+    private function sessionsGone(array $ids, string $username): bool
+    {
+        for ($try = 0; $try < 5; $try++) {
+            if ($try > 0) {
+                usleep(500000);
+            }
+
+            if (array_intersect($ids, $this->sessions($username)) === []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * beforeWrite wajib menyimpan penanda operasi secara durable.
      * Setelah callback berhasil, semua kegagalan harus diperlakukan
      * sebagai hasil belum pasti oleh pemanggil, bukan dicoba ulang otomatis.
@@ -307,9 +327,7 @@ class CustomerPppActionGateway
                 $resetCount++;
             }
 
-            $remaining = $this->sessions($username);
-
-            if (array_intersect($oldSessions, $remaining) !== []) {
+            if (! $this->sessionsGone($oldSessions, $username)) {
                 throw new \RuntimeException('Pemutusan sesi lama belum terverifikasi.');
             }
 
@@ -501,7 +519,7 @@ class CustomerPppActionGateway
                 $reset++;
             }
 
-            if (array_intersect($sessions, $this->sessions($username)) !== []) {
+            if (! $this->sessionsGone($sessions, $username)) {
                 throw new \RuntimeException('Pemutusan sesi belum terverifikasi.');
             }
 
