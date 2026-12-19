@@ -1,36 +1,29 @@
 <?php
 
-namespace Tests\Unit;
-
 use App\Services\CustomerIsolationReconciler;
-use PHPUnit\Framework\TestCase;
 
-class CustomerIsolationReconcilerDecisionTest extends TestCase
-{
-    public function test_restore_applied_when_profile_is_normal(): void
-    {
-        $this->assertSame('applied', CustomerIsolationReconciler::decide('restore', 'Bronze', 'Bronze', 'NUNGGAK'));
-    }
+test('buka isolir dianggap terjadi bila profil router sudah normal', function () {
+    expect(CustomerIsolationReconciler::decide('restore', 'Bronze', 'Bronze', 'NUNGGAK'))
+        ->toBe('applied');
+});
 
-    public function test_restore_not_applied_when_profile_still_isolated(): void
-    {
-        $this->assertSame('not_applied', CustomerIsolationReconciler::decide('restore', 'NUNGGAK', 'Bronze', 'NUNGGAK'));
-    }
+test('buka isolir dianggap belum terjadi bila profil router masih isolir', function () {
+    expect(CustomerIsolationReconciler::decide('restore', 'NUNGGAK', 'Bronze', 'NUNGGAK'))
+        ->toBe('not_applied');
+});
 
-    public function test_isolate_applied_when_profile_is_isolation(): void
-    {
-        $this->assertSame('applied', CustomerIsolationReconciler::decide('isolate', 'NUNGGAK', 'Bronze', 'NUNGGAK'));
-    }
+test('isolir dianggap terjadi bila profil router sudah profil isolir', function () {
+    expect(CustomerIsolationReconciler::decide('isolate', 'NUNGGAK', 'Bronze', 'NUNGGAK'))
+        ->toBe('applied');
+});
 
-    public function test_isolate_not_applied_when_profile_still_normal(): void
-    {
-        $this->assertSame('not_applied', CustomerIsolationReconciler::decide('isolate', 'Bronze', 'Bronze', 'NUNGGAK'));
-    }
+test('isolir dianggap belum terjadi bila profil router masih normal', function () {
+    expect(CustomerIsolationReconciler::decide('isolate', 'Bronze', 'Bronze', 'NUNGGAK'))
+        ->toBe('not_applied');
+});
 
-    public function test_unknown_profile_or_bad_mapping_stays_unknown(): void
-    {
-        $this->assertSame('unknown', CustomerIsolationReconciler::decide('restore', 'Silver', 'Bronze', 'NUNGGAK'));
-        $this->assertSame('unknown', CustomerIsolationReconciler::decide('restore', 'Bronze', 'Bronze', 'Bronze'));
-        $this->assertSame('unknown', CustomerIsolationReconciler::decide('restore', 'Bronze', '', 'NUNGGAK'));
-    }
-}
+test('profil tidak dikenal atau pemetaan tidak valid tetap tidak pasti', function () {
+    expect(CustomerIsolationReconciler::decide('restore', 'Silver', 'Bronze', 'NUNGGAK'))->toBe('unknown')
+        ->and(CustomerIsolationReconciler::decide('restore', 'Bronze', 'Bronze', 'Bronze'))->toBe('unknown')
+        ->and(CustomerIsolationReconciler::decide('restore', 'Bronze', '', 'NUNGGAK'))->toBe('unknown');
+});
