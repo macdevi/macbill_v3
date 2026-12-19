@@ -28,7 +28,7 @@ class InstallApplication extends Command
         $username = Str::lower(trim((string) $this->ask(
             'Username (3-50 karakter: huruf, angka, titik, garis bawah, strip)'
         )));
-        $password = (string) $this->secret('Kata sandi (minimal 6 karakter, huruf dan angka)');
+        $password = (string) $this->secret('Kata sandi (minimal 6 karakter)');
         $confirmation = (string) $this->secret('Ulangi kata sandi');
 
         $validator = Validator::make([

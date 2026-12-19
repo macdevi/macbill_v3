@@ -12,7 +12,7 @@ function installAnswers($command, array $answers)
         ->expectsQuestion('Nama lengkap', $answers['name'])
         ->expectsQuestion('Email', $answers['email'])
         ->expectsQuestion('Username (3-50 karakter: huruf, angka, titik, garis bawah, strip)', $answers['username'])
-        ->expectsQuestion('Kata sandi (minimal 10 karakter, huruf dan angka)', $answers['password'])
+        ->expectsQuestion('Kata sandi (minimal 6 karakter)', $answers['password'])
         ->expectsQuestion('Ulangi kata sandi', $answers['confirm']);
 }
 
@@ -48,20 +48,20 @@ test('menolak bila super admin sudah ada', function () {
     expect(User::count())->toBe(1);
 });
 
-test('kata sandi lemah ditolak dan tidak ada akun dibuat', function () {
+test('kata sandi lima karakter ditolak dan tidak ada akun dibuat', function () {
     installAnswers($this->artisan('app:install'), installValid([
-        'password' => 'pendek1', 'confirm' => 'pendek1',
+        'password' => 'abc12', 'confirm' => 'abc12',
     ]))->assertFailed();
 
     expect(User::count())->toBe(0);
 });
 
-test('kata sandi tanpa angka ditolak', function () {
+test('kata sandi enam karakter diterima', function () {
     installAnswers($this->artisan('app:install'), installValid([
-        'password' => 'HurufSajaPanjang', 'confirm' => 'HurufSajaPanjang',
-    ]))->assertFailed();
+        'password' => 'abc123', 'confirm' => 'abc123',
+    ]))->assertSuccessful();
 
-    expect(User::count())->toBe(0);
+    expect(User::where('role', 'super_admin')->count())->toBe(1);
 });
 
 test('konfirmasi kata sandi harus sama', function () {

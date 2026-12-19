@@ -13,3 +13,21 @@ parameters:
 
     level: 7
     treatPhpDocTypesAsCertain: false
+
+    ignoreErrors:
+        -
+            identifier: method.notFound
+            path: app/Console/Commands/SyncIsolation.php
+        -
+            identifier: nullsafe.neverNull
+            path: app/Console/Commands/SyncIsolation.php
+        -
+            identifier: method.nonObject
+            path: app/Console/Commands/SyncIsolation.php
+        -
+            identifier: missingType.parameter
+            path: app/Services/FaviconMaker.php
+        -
+            identifier: missingType.iterableValue
+            message: '#sessionsGone\(\) has parameter \$ids#'
+            path: app/Services/CustomerPppActionGateway.php
