@@ -11,15 +11,12 @@ uses(BillingLedgerTestCase::class);
 function loginScreenPayload(array $extra = []): array
 {
     return array_replace([
-        'login_command' => '$ ./{slug} --masuk',
-        'login_title' => '{nama} Billing',
+        'login_headline' => '{nama} *Billing* cepat',
         'login_tagline' => 'Tagihan Warga Net',
-        'login_modules' => "Memuat modul A\nMemuat modul B",
-        'login_spinner' => 'Menyiapkan layar',
-        'login_message' => 'Silakan masuk.',
-        'login_splash' => '1',
-        'login_rain' => '0',
-        'login_accent' => 'cyan',
+        'login_points' => "Poin A\nPoin B",
+        'login_form_title' => 'Masuk {nama}',
+        'login_message' => 'Silakan masuk ke {slug}.',
+        'login_accent' => 'amber',
     ], $extra);
 }
 
@@ -31,9 +28,9 @@ test('bawaan dipakai bila belum ada pengaturan', function () {
     $screen = LoginScreen::forLogin();
 
     expect($screen['tagline'])->toBe('Billing PPPoE & Tagihan Pelanggan')
-        ->and($screen['modules'])->toBe(['Memuat modul pelanggan', 'Memuat modul tagihan'])
-        ->and($screen['splash'])->toBeTrue()
-        ->and($screen['fg'])->toBe('#33ff66');
+        ->and($screen['points'])->toBe(LoginScreen::defaults()['points'])
+        ->and($screen['form_title'])->toBe('Masuk ke akun')
+        ->and($screen['accent'])->toBe('teal');
 });
 
 test('super admin menyimpan tampilan login dan penanda terganti', function () {
@@ -45,26 +42,28 @@ test('super admin menyimpan tampilan login dan penanda terganti', function () {
 
     $screen = LoginScreen::forLogin();
 
-    expect($screen['command'])->toBe('$ ./net-warga --masuk')
-        ->and($screen['title'])->toBe('Net Warga Billing')
+    expect($screen['headline_html'])->toBe('Net Warga <b>Billing</b> cepat')
         ->and($screen['tagline'])->toBe('Tagihan Warga Net')
-        ->and($screen['modules'])->toBe(['Memuat modul A', 'Memuat modul B'])
-        ->and($screen['splash'])->toBeTrue()
-        ->and($screen['rain'])->toBeFalse()
-        ->and($screen['fg'])->toBe('#5eead4');
+        ->and($screen['points'])->toBe(['Poin A', 'Poin B'])
+        ->and($screen['form_title'])->toBe('Masuk Net Warga')
+        ->and($screen['message'])->toBe('Silakan masuk ke net-warga.')
+        ->and($screen['accent'])->toBe('amber');
 });
 
 test('halaman login menampilkan teks yang disimpan', function () {
     DB::table('billing_settings')->where('id', 1)->update(['login_screen' => json_encode([
-        'tagline' => 'Tagihan Warga Net', 'splash' => false, 'rain' => false, 'accent' => 'amber',
+        'tagline' => 'Tagihan Warga Net',
+        'form_title' => 'Masuk Warga',
+        'points' => ['Poin satu'],
+        'accent' => 'amber',
     ])]);
 
     $this->get(route('login'))
         ->assertOk()
         ->assertSee('Tagihan Warga Net')
-        ->assertSee('const SPLASH_ON = false;', false)
-        ->assertSee('const RAIN_ON = false;', false)
-        ->assertSee('--fg:#ffb000', false);
+        ->assertSee('Masuk Warga')
+        ->assertSee('Poin satu')
+        ->assertSee('--ui-accent:#fcd34d', false);
 });
 
 test('kembalikan bawaan menghapus pengaturan', function () {
@@ -83,11 +82,11 @@ test('masukan tidak valid ditolak', function () {
     $cases = [
         ['login_accent' => 'ungu'],
         ['login_tagline' => "dua\nbaris"],
-        ['login_title' => '{tidak_ada} judul'],
-        ['login_modules' => "a\nb\nc\nd\ne\nf\ng"],
-        ['login_modules' => str_repeat('x', 31)],
-        ['login_modules' => "\n \n"],
-        ['login_splash' => 'mungkin'],
+        ['login_form_title' => '{tidak_ada} judul'],
+        ['login_headline' => ''],
+        ['login_points' => "a\nb\nc\nd\ne"],
+        ['login_points' => str_repeat('x', 61)],
+        ['login_points' => "\n \n"],
     ];
 
     foreach ($cases as $override) {
