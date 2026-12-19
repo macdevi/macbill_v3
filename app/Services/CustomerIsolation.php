@@ -312,6 +312,7 @@ class CustomerIsolation
                 ]);
             }, 3);
         } catch (\Throwable $e) {
+            report($e);
             CustomerNetworkAction::whereKey($action->id)
                 ->whereIn('status', ['reserved', 'sending'])
                 ->update($armed ? [

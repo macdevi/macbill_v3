@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CustomerIsolationController;
+use App\Http\Controllers\CustomerIsolationReconcileController;
 use App\Http\Controllers\CustomerNetworkController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,3 +22,9 @@ Route::middleware([
 ])->post('/customers/{customer}/isolation', [
     CustomerIsolationController::class, 'store',
 ])->whereNumber('customer')->name('customers.isolation.store');
+
+Route::middleware([
+    'auth', 'verified', 'can:access-billing', 'throttle:5,1,customer-network-4',
+])->post('/customers/{customer}/isolation/reconcile', [
+    CustomerIsolationReconcileController::class, 'store',
+])->whereNumber('customer')->name('customers.isolation.reconcile');

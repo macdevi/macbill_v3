@@ -16,3 +16,11 @@ Schedule::command('billing:generate-invoices --commit')
 Schedule::command('olt:sync')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::command('isolation:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
+
+Schedule::command('isolation:sync --commit')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

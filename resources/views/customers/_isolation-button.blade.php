@@ -12,6 +12,15 @@
             Tindakan #{{ $isoAction->id }}:
             {{ $isoAction->status === 'uncertain' ? 'perlu pemeriksaan' : 'belum selesai' }}
         </span>
+        @if($isoAction->status === 'uncertain')
+            <form method="POST"
+                action="{{ route('customers.isolation.reconcile', $customer) }}"
+                style="display:inline"
+                onsubmit="return confirm('Periksa kondisi akun di MikroTik lalu samakan status billing?')">
+                @csrf
+                <button type="submit" class="cu-button">Periksa &amp; sinkronkan</button>
+            </form>
+        @endif
     @elseif($isoSupported)
         <button type="button"
             class="cu-button {{ $isoPause ? 'cu-iso-restore' : 'cu-iso-stop' }}"

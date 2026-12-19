@@ -28,7 +28,7 @@ class InstallApplication extends Command
         $username = Str::lower(trim((string) $this->ask(
             'Username (3-50 karakter: huruf, angka, titik, garis bawah, strip)'
         )));
-        $password = (string) $this->secret('Kata sandi (minimal 10 karakter, huruf dan angka)');
+        $password = (string) $this->secret('Kata sandi (minimal 6 karakter)');
         $confirmation = (string) $this->secret('Ulangi kata sandi');
 
         $validator = Validator::make([
@@ -41,7 +41,7 @@ class InstallApplication extends Command
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/'],
-            'password' => ['required', 'string', Password::min(10)->letters()->numbers(), 'confirmed'],
+            'password' => ['required', 'string', Password::min(6), 'confirmed'],
         ]);
 
         $validator->after(function ($v) use ($email, $username) {
