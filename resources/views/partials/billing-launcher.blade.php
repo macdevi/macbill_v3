@@ -84,6 +84,13 @@
             'gate' => 'manage-users',
             'icon' => 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
         ],
+        [
+            'label' => 'Resource',
+            'route' => 'resource',
+            'match' => 'resource',
+            'gate' => null,
+            'icon' => 'M6 6h12v12H6z M9.5 9.5h5v5h-5z M9 2v4 M15 2v4 M9 18v4 M15 18v4 M2 9h4 M2 15h4 M18 9h4 M18 15h4',
+        ],
     ];
 @endphp
 
@@ -101,6 +108,7 @@
         'Pengguna' => '#e879f9',
         'Pengaturan' => '#94a3b8',
         'Wilayah' => '#2dd4bf',
+        'Resource' => '#f59e0b',
     ];
     $launcherItems = array_map(
         fn ($entry) => $entry + ['tone' => $toneMap[$entry['label']] ?? '#94a3b8'],

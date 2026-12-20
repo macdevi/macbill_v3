@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCustomerConnectionController;
 use App\Http\Controllers\DashboardCustomerDetailController;
+use App\Http\Controllers\ResourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -58,3 +59,8 @@ require __DIR__.'/users.php';
 require __DIR__.'/wilayah.php';
 
 require __DIR__.'/data-reset.php';
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/resource', [ResourceController::class, 'index'])->name('resource');
+    Route::get('/resource/data', [ResourceController::class, 'data']);
+});
