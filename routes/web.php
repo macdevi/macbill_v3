@@ -58,3 +58,8 @@ require __DIR__.'/users.php';
 require __DIR__.'/wilayah.php';
 
 require __DIR__.'/data-reset.php';
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/resource', [\App\Http\Controllers\ResourceController::class, 'index'])->name('resource');
+    Route::get('/resource/data', [\App\Http\Controllers\ResourceController::class, 'data']);
+});
