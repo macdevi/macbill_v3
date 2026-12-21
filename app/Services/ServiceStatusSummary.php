@@ -28,6 +28,7 @@ class ServiceStatusSummary
         }
 
         $byTarget = [];
+        /** @var CarbonInterface|null $lastAt */
         $lastAt = null;
         $recent = ServiceCheck::query()
             ->whereIn('service_target_id', $ids)
@@ -54,7 +55,7 @@ class ServiceStatusSummary
             ->groupBy('service_target_id')
             ->get();
         foreach ($rows as $row) {
-            $stats[$this->int($row->service_target_id)] = [$this->int($row->total), $this->int($row->downs)];
+            $stats[$this->int($row->service_target_id)] = [$this->int($row->getAttribute('total')), $this->int($row->getAttribute('downs'))];
         }
 
         $groups = [];
