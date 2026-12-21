@@ -24,3 +24,7 @@ Schedule::command('isolation:reconcile')
 Schedule::command('isolation:sync --commit')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('services:check')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
