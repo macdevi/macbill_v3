@@ -17,6 +17,10 @@ Schedule::command('olt:sync')
     ->everyMinute()
     ->withoutOverlapping(5);
 
+Schedule::command('olt:link')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
+
 Schedule::command('isolation:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
