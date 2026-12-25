@@ -7,7 +7,6 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Services\BillingLedger;
 use App\Services\InvoicePeriod;
-use App\Services\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +17,7 @@ class PortalController extends Controller
     public function home(Request $request, BillingLedger $ledger): View
     {
         $customer = $this->customer($request);
-        $customer->loadMissing(['package', 'wilayah']);
+        $customer->loadMissing('package');
 
         $open = Invoice::where('customer_id', $customer->id)
             ->whereIn('status', ['unpaid', 'partial'])
@@ -37,8 +36,6 @@ class PortalController extends Controller
             )
             : null;
 
-        $phone = WhatsAppMessage::phone((string) data_get($customer->wilayah, 'admin_whatsapp'));
-
         return view('portal.home', [
             'customer' => $customer,
             'packageName' => (string) (data_get($customer->package, 'name') ?? '-'),
@@ -52,9 +49,6 @@ class PortalController extends Controller
                 ->orderByDesc('id')
                 ->limit(3)
                 ->get(),
-            'helpUrl' => $phone === null ? null : 'https://wa.me/'.$phone.'?text='.rawurlencode(
-                'Halo admin, saya '.$customer->name.' ('.$customer->code.') butuh bantuan.'
-            ),
         ]);
     }
 
