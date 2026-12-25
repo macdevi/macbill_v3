@@ -126,9 +126,9 @@
         <form method="POST" action="{{ route('login.store') }}" id="lgForm">
             @csrf
 
-            <label class="lg-label" for="lgLogin">Username atau email</label>
+            <label class="lg-label" for="lgLogin">Username, email, atau kode pelanggan</label>
             <input class="lg-input" id="lgLogin" name="login" type="text" value="{{ old('login') }}"
-                   placeholder="Masukkan username atau email" autocomplete="username"
+                   placeholder="Username, email, atau kode pelanggan (PLG-...)" autocomplete="username"
                    autocapitalize="off" spellcheck="false" required autofocus
                    @if ($errors->any()) aria-invalid="true" @endif>
 
