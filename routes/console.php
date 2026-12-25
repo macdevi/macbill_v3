@@ -28,3 +28,7 @@ Schedule::command('isolation:sync --commit')
 Schedule::command('tripay:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('midtrans:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

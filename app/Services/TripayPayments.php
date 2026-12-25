@@ -116,6 +116,7 @@ class TripayPayments
                 'fee_customer' => 0,
                 'total_amount' => $amount,
                 'method_code' => $channelCode,
+                'gateway' => $this->gateway(),
                 'merchant_ref' => 'MB-'.Str::upper(Str::random(14)),
                 'status' => TripayPayment::PENDING,
                 'expired_at' => CarbonImmutable::now()
@@ -125,9 +126,7 @@ class TripayPayments
         });
 
         try {
-            $data = $this->client->createTransaction(
-                $this->payload($customer, $payment)
-            );
+            $data = $this->remoteCreate($customer, $payment);
 
             if (blank($data['reference'] ?? null)) {
                 throw new \RuntimeException('Respons Tripay tanpa reference.');
@@ -253,6 +252,7 @@ class TripayPayments
         $processed = 0;
 
         $rows = TripayPayment::where('status', TripayPayment::PENDING)
+            ->where('gateway', $this->gateway())
             ->where('created_at', '<', now()->subMinutes(10))
             ->orderBy('id')
             ->limit(200)
@@ -270,7 +270,7 @@ class TripayPayments
                     continue;
                 }
 
-                $d = $this->client->detail((string) $row->tripay_reference);
+                $d = $this->remoteDetail($row);
 
                 if (
                     strtoupper((string) ($d['status'] ?? '')) === 'UNPAID'
@@ -374,6 +374,27 @@ class TripayPayments
         ]);
 
         return true;
+    }
+
+    protected function gateway(): string
+    {
+        return 'tripay';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function remoteCreate(Customer $customer, TripayPayment $payment): array
+    {
+        return $this->client->createTransaction($this->payload($customer, $payment));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function remoteDetail(TripayPayment $row): array
+    {
+        return $this->client->detail((string) $row->tripay_reference);
     }
 
     /**

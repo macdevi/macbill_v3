@@ -43,6 +43,7 @@ function portalPayReceipt(Customer $customer, int $amount): BillingReceipt
 }
 
 beforeEach(function () {
+    config()->set('payments.gateway', 'tripay');
     config()->set('tripay.mode', 'sandbox');
     config()->set('tripay.merchant_code', 'T1234');
     config()->set('tripay.api_key', 'api-key');

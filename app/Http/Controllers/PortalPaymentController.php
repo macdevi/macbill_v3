@@ -8,8 +8,8 @@ use App\Models\BillingSetting;
 use App\Models\Invoice;
 use App\Models\TripayPayment;
 use App\Services\BillingLedger;
+use App\Services\PaymentGateway;
 use App\Services\ReceiptText;
-use App\Services\TripayPayments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +19,10 @@ class PortalPaymentController extends Controller
 {
     use ResolvesPortalCustomer;
 
-    public function create(Request $request, TripayPayments $payments, BillingLedger $ledger): View
+    public function create(Request $request, BillingLedger $ledger): View
     {
         $customer = $this->portalCustomer($request);
+        $payments = PaymentGateway::service();
 
         $open = Invoice::where('customer_id', $customer->id)
             ->whereIn('status', ['unpaid', 'partial'])
@@ -45,9 +46,10 @@ class PortalPaymentController extends Controller
         ]);
     }
 
-    public function store(Request $request, TripayPayments $payments): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $customer = $this->portalCustomer($request);
+        $payments = PaymentGateway::service();
 
         $request->merge([
             'amount' => preg_replace('/\D+/', '', (string) $request->input('amount')),
@@ -103,10 +105,11 @@ class PortalPaymentController extends Controller
             }
         }
 
-        $channels = config('tripay.channels');
-        $label = is_array($channels)
-            ? (string) data_get($channels, $payment->method_code.'.label', $payment->method_code)
-            : $payment->method_code;
+        $label = (string) data_get(
+            PaymentGateway::service()->channels(),
+            $payment->method_code.'.label',
+            $payment->method_code
+        );
 
         return view('portal.payment', [
             'customer' => $customer,
