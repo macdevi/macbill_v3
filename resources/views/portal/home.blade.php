@@ -23,4 +23,6 @@
             <strong>Rp{{ number_format($balance, 0, ',', '.') }}</strong>
         </div>
     </div>
+
+    <p><a class="pt-btn" href="{{ route('portal.pay') }}">Bayar sekarang</a></p>
 @endsection
