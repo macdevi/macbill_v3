@@ -6,6 +6,7 @@ use App\Models\BillingReceipt;
 use App\Models\BillingSetting;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\NetworkRouter;
 use App\Models\OltOnu;
 use App\Services\BillingLedger;
 use App\Services\CustomerConnectionMonitor;
@@ -101,8 +102,10 @@ class PortalController extends Controller
     {
         $customer->loadMissing('router');
 
-        if ($customer->service_type === 'pppoe' && $customer->router !== null) {
-            $snapshot = app(CustomerConnectionMonitor::class)->snapshot($customer->router);
+        $router = $customer->router;
+
+        if ($customer->service_type === 'pppoe' && $router instanceof NetworkRouter) {
+            $snapshot = app(CustomerConnectionMonitor::class)->snapshot($router);
             $state = CustomerConnectionMonitor::state(
                 $snapshot['available'],
                 $snapshot['sessions'],
@@ -127,7 +130,7 @@ class PortalController extends Controller
             default => ['label' => 'Tidak diketahui', 'tone' => 'muted'],
         };
         $result['note'] = $onu?->synced_at !== null
-            ? 'Diperbarui '.$onu->synced_at->timezone(InvoicePeriod::TZ)->format('H:i')
+            ? 'Diperbarui '.CarbonImmutable::parse($onu->synced_at)->timezone(InvoicePeriod::TZ)->format('H:i')
             : null;
 
         return $result;
