@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardCustomerConnectionController;
 use App\Http\Controllers\DashboardCustomerDetailController;
 use App\Http\Controllers\ResourceController;
+use App\Http\Controllers\ServiceStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -65,3 +66,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/resource', [ResourceController::class, 'index'])->name('resource');
     Route::get('/resource/data', [ResourceController::class, 'data']);
 });
+
+Route::middleware(['auth', 'verified', 'throttle:60,1,dash-services'])
+    ->get('dashboard/service-status', ServiceStatusController::class)
+    ->name('dashboard.service-status');

@@ -17,6 +17,10 @@ Schedule::command('olt:sync')
     ->everyMinute()
     ->withoutOverlapping(5);
 
+Schedule::command('olt:link')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
+
 Schedule::command('isolation:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
@@ -32,3 +36,7 @@ Schedule::command('tripay:reconcile')
 Schedule::command('midtrans:reconcile')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('services:check')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
