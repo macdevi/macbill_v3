@@ -111,6 +111,7 @@ class OltOnuLinkController extends Controller
                         ->update([
                             'customer_id' => $customerId,
                             'linked_by' => $actor,
+                            'link_source' => 'manual',
                             'linked_at' => $now,
                         ]);
                 }
@@ -130,6 +131,7 @@ class OltOnuLinkController extends Controller
         $onu->forceFill([
             'customer_id' => null,
             'linked_by' => null,
+            'link_source' => null,
             'linked_at' => null,
         ])->save();
 

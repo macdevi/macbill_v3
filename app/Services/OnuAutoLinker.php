@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\NetworkRouter;
 use App\Models\Olt;
 use App\Models\OltOnu;
+use App\Models\Scopes\WilayahScope;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -16,10 +17,12 @@ use Throwable;
 /**
  * Penautan ONU ke pelanggan otomatis. Aturan:
  * - hanya ONU yang online ikut dicocokkan, sehingga ONU offline tidak membuat ambigu;
+ * - hanya selisih tepat (EXPECTED_DELTA) yang dipakai, selisih lain perlu dicek manual;
+ * - tautan manual (link_source bukan auto) tidak pernah diubah atau dipindah otomatis;
  * - tautan hanya berubah bila bukti baru konsisten pada dua putaran berturut-turut;
  * - hilangnya bukti (ONU offline, sesi putus) tidak pernah melepas tautan;
  * - ganti ONU atau router memindahkan tautan ke ONU baru yang cocok;
- * - perubahan massal dalam satu putaran dibatalkan.
+ * - perubahan melebihi batas per putaran ditahan ke putaran berikutnya.
  * Hanya menulis ke database aplikasi, tidak ada perubahan ke OLT maupun MikroTik.
  */
 class OnuAutoLinker
@@ -27,6 +30,8 @@ class OnuAutoLinker
     public const CONFIRMATIONS = 2;
 
     public const MAX_CHANGES_PER_RUN = 30;
+
+    public const SOURCE_AUTO = 'auto';
 
     private const PENDING_TTL_SECONDS = 240;
 
@@ -37,6 +42,45 @@ class OnuAutoLinker
         private OnuPppoeMatcher $matcher,
         private OnuCustomerLinker $linker,
     ) {}
+
+    /**
+     * Baris yang boleh direncanakan otomatis: selisih selain EXPECTED_DELTA
+     * diturunkan jadi perlu_cek, dan baris yang menyentuh ONU atau pelanggan
+     * dari tautan manual dikeluarkan.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<string, array<int, int>>  $byUsername
+     * @param  array<int, int>  $manualOnuIds
+     * @param  array<int, int>  $manualCustomerIds
+     * @return array<int, array<string, mixed>>
+     */
+    public static function eligibleRows(array $rows, array $byUsername, array $manualOnuIds, array $manualCustomerIds): array
+    {
+        $eligible = [];
+
+        foreach ($rows as $row) {
+            if (($row['status'] ?? null) === 'cocok' && ($row['delta'] ?? null) !== OnuPppoeMatcher::EXPECTED_DELTA) {
+                $row['status'] = 'perlu_cek';
+            }
+
+            $onuId = (int) ($row['id'] ?? 0);
+
+            if ($onuId !== 0 && in_array($onuId, $manualOnuIds, true)) {
+                continue;
+            }
+
+            $username = $row['session']['name'] ?? null;
+            $ids = $username === null ? [] : array_values(array_unique($byUsername[$username] ?? []));
+
+            if (count($ids) === 1 && in_array((int) $ids[0], $manualCustomerIds, true)) {
+                continue;
+            }
+
+            $eligible[] = $row;
+        }
+
+        return $eligible;
+    }
 
     /**
      * @return array{sessions: array<int, array{name: string, caller_id: string, address?: string|null, router?: string|null}>, failed: array<int, string>, routers: int}
@@ -109,30 +153,42 @@ class OnuAutoLinker
         $byUsername = $names === []
             ? []
             : Customer::query()
+                ->withoutGlobalScope(WilayahScope::class)
                 ->whereIn('pppoe_username', $names)
                 ->get(['id', 'pppoe_username'])
                 ->groupBy('pppoe_username')
                 ->map(fn ($group): array => $group->pluck('id')->map(fn ($id): int => (int) $id)->all())
                 ->all();
 
-        $current = OltOnu::query()->whereNotNull('customer_id')->pluck('customer_id', 'id')->all();
+        $linkedOnus = OltOnu::query()->whereNotNull('customer_id')->get(['id', 'customer_id', 'link_source']);
 
-        if ($current !== []) {
+        if ($linkedOnus->isNotEmpty()) {
             $existing = Customer::query()
-                ->whereIn('id', array_values($current))
+                ->withoutGlobalScope(WilayahScope::class)
+                ->whereIn('id', $linkedOnus->pluck('customer_id')->all())
                 ->pluck('id')
                 ->map(fn ($id): int => (int) $id)
                 ->all();
 
-            $current = array_filter(
-                $current,
-                fn ($customerId): bool => in_array((int) $customerId, $existing, true),
+            $linkedOnus = $linkedOnus->filter(
+                fn (OltOnu $onu): bool => in_array((int) $onu->customer_id, $existing, true),
             );
         }
 
-        $plan = $this->linker->plan($result['rows'], $byUsername, $current, true);
+        $current = $linkedOnus
+            ->mapWithKeys(fn (OltOnu $onu): array => [(int) $onu->id => (int) $onu->customer_id])
+            ->all();
+
+        $manual = $linkedOnus->filter(fn (OltOnu $onu): bool => $onu->link_source !== self::SOURCE_AUTO);
+        $manualOnuIds = $manual->map(fn (OltOnu $onu): int => (int) $onu->id)->values()->all();
+        $manualCustomerIds = $manual->map(fn (OltOnu $onu): int => (int) $onu->customer_id)->values()->all();
+
+        $rows = self::eligibleRows($result['rows'], $byUsername, $manualOnuIds, $manualCustomerIds);
+
+        $plan = $this->linker->plan($rows, $byUsername, $current, true);
         $confirmed = [];
         $pending = 0;
+        $held = 0;
 
         foreach ($plan['links'] as $onuId => $customerId) {
             $key = 'onu-auto-link:'.$onuId;
@@ -142,8 +198,15 @@ class OnuAutoLinker
                 : 1;
 
             if ($count >= self::CONFIRMATIONS) {
-                $confirmed[$onuId] = true;
-                Cache::forget($key);
+                if (count($confirmed) < self::MAX_CHANGES_PER_RUN) {
+                    $confirmed[$onuId] = true;
+                    Cache::forget($key);
+
+                    continue;
+                }
+
+                $held++;
+                Cache::put($key, ['customer' => $customerId, 'count' => self::CONFIRMATIONS - 1], self::PENDING_TTL_SECONDS);
 
                 continue;
             }
@@ -152,26 +215,18 @@ class OnuAutoLinker
             $pending++;
         }
 
+        $pending += $held;
+
         if ($confirmed === []) {
             return $this->result(true, $pending.' tautan menunggu konfirmasi putaran berikutnya.', 0, 0, $pending);
         }
 
-        $rows = array_values(array_filter(
-            $result['rows'],
+        $confirmedRows = array_values(array_filter(
+            $rows,
             fn (array $row): bool => isset($confirmed[(int) ($row['id'] ?? 0)]),
         ));
 
-        $final = $this->linker->plan($rows, $byUsername, $current, true);
-        $changes = count($final['links']) + count($final['releases']);
-
-        if ($changes > self::MAX_CHANGES_PER_RUN) {
-            Log::warning('Penautan ONU otomatis dibatalkan: perubahan terlalu banyak.', [
-                'olt' => $olt->id,
-                'perubahan' => $changes,
-            ]);
-
-            return $this->result(false, 'Terlalu banyak perubahan sekaligus ('.$changes.'), dibatalkan. Periksa pembacaan OLT dan router.');
-        }
+        $final = $this->linker->plan($confirmedRows, $byUsername, $current, true);
 
         if ($final['links'] === []) {
             return $this->result(true, 'Tidak ada tautan yang perlu diubah.', 0, 0, $pending);
@@ -185,6 +240,7 @@ class OnuAutoLinker
                     OltOnu::query()->whereIn('id', $final['releases'])->update([
                         'customer_id' => null,
                         'linked_by' => null,
+                        'link_source' => null,
                         'linked_at' => null,
                     ]);
                 }
@@ -196,6 +252,7 @@ class OnuAutoLinker
                         ->update([
                             'customer_id' => $customerId,
                             'linked_by' => 'otomatis',
+                            'link_source' => self::SOURCE_AUTO,
                             'linked_at' => $now,
                         ]);
                 }
@@ -212,11 +269,13 @@ class OnuAutoLinker
             'olt' => $olt->id,
             'links' => $final['links'],
             'dilepas' => $final['releases'],
+            'ditahan' => $held,
         ]);
 
         return $this->result(
             true,
-            count($final['links']).' ONU ditautkan, '.$moved.' tautan lama dilepas atau dipindah.',
+            count($final['links']).' ONU ditautkan, '.$moved.' tautan lama dilepas atau dipindah.'
+                .($held > 0 ? ' '.$held.' ditahan ke putaran berikutnya.' : ''),
             count($final['links']),
             $moved,
             $pending,
