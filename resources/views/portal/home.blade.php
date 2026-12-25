@@ -8,10 +8,13 @@
             .hm-head{margin:0 0 14px;padding:18px 20px;border-radius:20px;background:linear-gradient(160deg,#7c3aed,#ec4899);color:#fff}
             .hm-head small{opacity:.85;font-size:13px}
             .hm-head h2{margin:2px 0 4px;font-size:20px}
+            .hm-pkg{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.18)}
+            .hm-pkg small{display:block;opacity:.9}
+            .hm-pkg strong{display:block;font-size:28px;line-height:1.15;font-weight:800}
             .hm-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
             .hm-stat{padding:14px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-surface)}
             .hm-stat small{display:block;color:var(--ui-muted);font-size:12px}
-            .hm-stat b{display:flex;align-items:center;gap:7px;margin:4px 0 2px;font-size:17px}
+            .hm-stat b{display:flex;align-items:center;gap:7px;margin:4px 0 2px;font-size:14px}
             .hm-dot{width:10px;height:10px;border-radius:50%;background:currentColor}
             .tone-ok{color:#16a34a}
             .tone-bad{color:#dc2626}
@@ -42,7 +45,11 @@
     <section class="hm-head">
         <small>Halo,</small>
         <h2>{{ $customer->name }}</h2>
-        <small>{{ $customer->code }} &middot; Paket {{ $packageName }}</small>
+        <small>{{ $customer->code }}</small>
+        <div class="hm-pkg">
+            <small>Paket internet</small>
+            <strong>{{ $packageName }}</strong>
+        </div>
     </section>
 
     <div class="hm-stats">
@@ -56,7 +63,9 @@
         <div class="hm-stat">
             <small>Status layanan</small>
             <b class="tone-{{ $service['tone'] }}"><span class="hm-dot"></span>{{ $service['label'] }}</b>
-            <small>{{ $service['note'] }}</small>
+            @if ($service['label'] !== 'Aktif')
+                <small>{{ $service['note'] }}</small>
+            @endif
         </div>
     </div>
 
