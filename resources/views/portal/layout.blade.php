@@ -78,6 +78,7 @@
             <a href="{{ route('portal.invoices') }}" @class(['on' => request()->routeIs('portal.invoices')])><i>🧾</i>Tagihan</a>
             <a href="{{ route('portal.history') }}" @class(['on' => request()->routeIs('portal.history', 'portal.receipts.*')])><i>🕘</i>Riwayat</a>
             <a href="{{ route('portal.pay') }}" @class(['on' => request()->routeIs('portal.pay', 'portal.payments.*')])><i>💳</i>Bayar</a>
+            <a href="{{ route('portal.help') }}" @class(['on' => request()->routeIs('portal.help')])><i>💬</i>Bantuan</a>
         </div>
     </nav>
 @endif

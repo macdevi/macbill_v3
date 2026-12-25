@@ -10,6 +10,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
 
     Route::middleware('portal')->group(function () {
         Route::get('/', [PortalController::class, 'home'])->name('home');
+        Route::get('/bantuan', [PortalController::class, 'help'])->name('help');
         Route::get('/tagihan', [PortalBillingController::class, 'invoices'])->name('invoices');
         Route::get('/riwayat', [PortalBillingController::class, 'history'])->name('history');
         Route::get('/nota/{id}', [PortalBillingController::class, 'receipt'])
