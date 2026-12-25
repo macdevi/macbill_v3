@@ -65,7 +65,7 @@ class MidtransClient
 
         if (! is_array($json) || ! in_array((string) ($json['status_code'] ?? ''), ['200', '201'], true)) {
             throw new MidtransException(
-                'Midtrans charge gagal: '.(is_array($json) ? (string) ($json['status_message'] ?? '') : 'respons kosong')
+                'Midtrans charge gagal: '.self::errorDetail($json)
             );
         }
 
@@ -85,11 +85,44 @@ class MidtransClient
 
         if (! is_array($json) || ! isset($json['transaction_status'])) {
             throw new MidtransException(
-                'Midtrans status gagal: '.(is_array($json) ? (string) ($json['status_message'] ?? '') : 'respons kosong')
+                'Midtrans status gagal: '.self::errorDetail($json)
             );
         }
 
         return $json;
+    }
+
+    /**
+     * Ringkas alasan gagal dari balasan Midtrans (status_message + detail validasi).
+     *
+     * @param  mixed  $json
+     */
+    private static function errorDetail($json): string
+    {
+        if (! is_array($json)) {
+            return 'respons kosong atau bukan JSON';
+        }
+
+        $parts = [];
+        $msg = trim((string) ($json['status_message'] ?? ''));
+
+        if ($msg !== '') {
+            $parts[] = $msg;
+        }
+
+        foreach (['validation_messages', 'error_messages'] as $k) {
+            if (isset($json[$k]) && is_array($json[$k])) {
+                foreach ($json[$k] as $m) {
+                    if (is_string($m) && $m !== '') {
+                        $parts[] = $m;
+                    }
+                }
+            }
+        }
+
+        $parts[] = '(kode '.(string) ($json['status_code'] ?? '-').')';
+
+        return mb_substr(implode('; ', $parts), 0, 300);
     }
 
     private function request(): PendingRequest
