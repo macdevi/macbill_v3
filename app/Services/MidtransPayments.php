@@ -137,6 +137,10 @@ class MidtransPayments extends TripayPayments
             $payload['cstore'] = ['store' => (string) ($channel['store'] ?? '')];
         }
 
+        if ($payload['payment_type'] === 'bank_transfer') {
+            $payload['bank_transfer'] = ['bank' => (string) ($channel['bank'] ?? '')];
+        }
+
         $response = $this->midtrans->charge($payload);
 
         $qr = null;
@@ -153,7 +157,7 @@ class MidtransPayments extends TripayPayments
         return [
             'reference' => (string) ($response['transaction_id'] ?? ''),
             'fee_customer' => $fee,
-            'pay_code' => isset($response['payment_code']) ? (string) $response['payment_code'] : null,
+            'pay_code' => ($v = $response['va_numbers'][0]['va_number'] ?? $response['payment_code'] ?? null) !== null ? (string) $v : null,
             'qr_url' => $qr !== '' ? $qr : null,
             'checkout_url' => null,
         ];

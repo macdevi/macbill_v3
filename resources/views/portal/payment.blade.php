@@ -38,7 +38,7 @@
                 <p><img src="{{ $payment->qr_url }}" alt="Kode QRIS" width="260" height="260"></p>
             @endif
             @if ($payment->pay_code)
-                <p>Kode pembayaran minimarket:</p>
+                <p>{{ str_ends_with((string) $payment->method_code, '_VA') ? 'Nomor Virtual Account' : 'Kode pembayaran minimarket' }}:</p>
                 <p><strong style="font-size:24px;letter-spacing:2px">{{ $payment->pay_code }}</strong></p>
                 <p class="pt-muted">Sebutkan kode ini di kasir, lalu bayar sesuai total di atas.</p>
             @endif

@@ -19,7 +19,7 @@
                             <td><a href="{{ route('portal.receipts.show', $receipt->id) }}">NOTA-{{ str_pad((string) $receipt->id, 8, '0', STR_PAD_LEFT) }}</a></td>
                             <td>{{ $receipt->paid_on->format('d/m/Y') }}</td>
                             <td>Rp{{ number_format((int) $receipt->amount, 0, ',', '.') }}</td>
-                            <td>{{ match ($receipt->method) { 'cash' => 'Tunai', 'qris' => 'QRIS', 'minimarket' => 'Minimarket', default => 'Transfer bank' } }}</td>
+                            <td>{{ match ($receipt->method) { 'cash' => 'Tunai', 'qris' => 'QRIS', 'minimarket' => 'Minimarket', 'va' => 'Virtual Account', default => 'Transfer bank' } }}</td>
                             <td>{{ $receipt->status === 'void' ? 'Dibatalkan' : 'Diterima' }}</td>
                         </tr>
                     @endforeach

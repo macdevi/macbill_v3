@@ -21,6 +21,7 @@ class ReceiptSnapshot
             'cash' => 'Tunai',
             'qris' => 'QRIS',
             'minimarket' => 'Minimarket',
+            'va' => 'Virtual Account',
             default => 'Transfer bank',
         };
     }

@@ -123,7 +123,7 @@ class BillingLedger
                 'date_format:Y-m-d',
                 'before_or_equal:'.InvoicePeriod::today()->format('Y-m-d'),
             ],
-            'method' => ['required', 'in:qris,minimarket'],
+            'method' => ['required', 'in:qris,minimarket,va'],
             'reference' => ['required', 'string', 'max:120'],
             'priority_ids' => ['nullable', 'array', 'max:200'],
             'priority_ids.*' => ['integer', 'distinct'],
