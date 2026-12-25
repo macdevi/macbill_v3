@@ -64,7 +64,8 @@
 
                     <p class="wil-meta">
                         <strong>Router:</strong> {{ $area->routers->pluck('name')->join(', ') ?: '-' }}<br>
-                        <strong>Admin:</strong> {{ $area->users->pluck('name')->join(', ') ?: '-' }}
+                        <strong>Admin:</strong> {{ $area->users->pluck('name')->join(', ') ?: '-' }}<br>
+                        <strong>WhatsApp admin:</strong> {{ $area->admin_whatsapp ?: '-' }}
                     </p>
 
                     <div class="usr-actions">
@@ -75,6 +76,7 @@
                                 'code' => $area->code,
                                 'router_ids' => $area->routers->pluck('id')->values(),
                                 'user_ids' => $area->users->pluck('id')->values(),
+                                'admin_whatsapp' => $area->admin_whatsapp,
                             ]) }}">Ubah</button>
 
                         <form method="POST" action="{{ route('wilayah.destroy', $area) }}"
@@ -115,6 +117,11 @@
                             autocapitalize="characters" spellcheck="false">
                     </div>
                 </div>
+
+                <label for="wil-wa">WhatsApp admin wilayah</label>
+                <input id="wil-wa" name="admin_whatsapp" maxlength="25" inputmode="tel"
+                    autocomplete="off" placeholder="081234567890">
+                <p class="wil-empty">Tujuan tombol kirim bukti bayar di portal pelanggan. Boleh dikosongkan.</p>
 
                 <label>Router yang melayani wilayah ini</label>
                 <div class="wil-checks">
@@ -172,6 +179,7 @@
             el('wil-title').textContent = edit ? 'Ubah wilayah' : 'Tambah wilayah';
             el('wil-name').value = data.name || '';
             el('wil-code').value = data.code || '';
+            el('wil-wa').value = data.admin_whatsapp || '';
             setChecks('[data-wil-router]', data.router_ids);
             setChecks('[data-wil-user]', data.user_ids);
             dialog.showModal();
@@ -208,6 +216,7 @@
                 'code' => old('code'),
                 'router_ids' => old('router_ids', []),
                 'user_ids' => old('user_ids', []),
+                'admin_whatsapp' => old('admin_whatsapp'),
             ];
             $wilMode = old('_mode');
         @endphp

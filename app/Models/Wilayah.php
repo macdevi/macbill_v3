@@ -10,7 +10,7 @@ class Wilayah extends Model
 {
     protected $table = 'wilayah';
 
-    protected $fillable = ['name', 'code'];
+    protected $fillable = ['name', 'code', 'admin_whatsapp'];
 
     public function customers(): HasMany
     {
