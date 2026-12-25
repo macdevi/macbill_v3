@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\NetworkRouter;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\WhatsAppMessage;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,6 +36,7 @@ class WilayahController extends Controller
             $area = Wilayah::create([
                 'name' => trim($data['name']),
                 'code' => $data['code'],
+                'admin_whatsapp' => WhatsAppMessage::phone($data['admin_whatsapp'] ?? null),
             ]);
             $this->syncRelations($area, $data);
 
@@ -52,6 +55,7 @@ class WilayahController extends Controller
             $wilayah->update([
                 'name' => trim($data['name']),
                 'code' => $data['code'],
+                'admin_whatsapp' => WhatsAppMessage::phone($data['admin_whatsapp'] ?? null),
             ]);
             $this->syncRelations($wilayah, $data);
         });
@@ -95,6 +99,14 @@ class WilayahController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('wilayah', 'name')->ignore($wilayah?->id)],
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('wilayah', 'code')->ignore($wilayah?->id)],
+            'admin_whatsapp' => [
+                'nullable', 'string', 'max:25',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (filled($value) && WhatsAppMessage::phone((string) $value) === null) {
+                        $fail('Nomor WhatsApp admin tidak valid. Contoh: 081234567890.');
+                    }
+                },
+            ],
             'router_ids' => ['nullable', 'array'],
             'router_ids.*' => ['integer', 'exists:network_routers,id'],
             'user_ids' => ['nullable', 'array'],
@@ -106,6 +118,7 @@ class WilayahController extends Controller
         ], [
             'name' => 'nama',
             'code' => 'kode',
+            'admin_whatsapp' => 'nomor WhatsApp admin',
         ]);
     }
 
