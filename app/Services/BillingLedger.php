@@ -87,8 +87,71 @@ class BillingLedger
             'confirmed' => ['required', 'accepted'],
         ])->validate();
 
+        return $this->book(
+            $customerId,
+            $kind,
+            $data,
+            $user->id,
+            mb_substr($user->name, 0, 255),
+            false
+        );
+    }
+
+    /**
+     * Mencatat uang yang sudah diterima lewat gateway (Tripay).
+     *
+     * Berbeda dengan receive(): tanpa User, dan bersifat toleran karena uang
+     * sudah masuk. Invoice terbuka yang sudah berubah atau habis tidak
+     * menggagalkan pencatatan; sisanya menjadi saldo titip.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function receiveGateway(
+        int $customerId,
+        array $input,
+        string $kind = 'payment'
+    ): BillingReceipt {
+        if (! in_array($kind, ['payment', 'deposit'], true)) {
+            $this->fail('Jenis penerimaan tidak valid.');
+        }
+
+        $data = Validator::make($input, [
+            'request_key' => ['required', 'uuid'],
+            'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'paid_on' => [
+                'required',
+                'date_format:Y-m-d',
+                'before_or_equal:'.InvoicePeriod::today()->format('Y-m-d'),
+            ],
+            'method' => ['required', 'in:qris,minimarket'],
+            'reference' => ['required', 'string', 'max:120'],
+            'priority_ids' => ['nullable', 'array', 'max:200'],
+            'priority_ids.*' => ['integer', 'distinct'],
+        ])->validate();
+
+        return $this->book(
+            $customerId,
+            $kind,
+            $data,
+            null,
+            'Tripay',
+            true
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function book(
+        int $customerId,
+        string $kind,
+        array $data,
+        ?int $userId,
+        string $actorName,
+        bool $lenient
+    ): BillingReceipt {
         return DB::transaction(function () use (
-            $customerId, $user, $data, $kind
+            $customerId, $kind, $data, $userId, $actorName, $lenient
         ) {
             Customer::withTrashed()->whereKey($customerId)
                 ->lockForUpdate()->firstOrFail();
@@ -101,7 +164,7 @@ class BillingLedger
 
             $open = $this->openInvoices($customerId);
 
-            if ($kind === 'payment' && $open->isEmpty()) {
+            if ($kind === 'payment' && $open->isEmpty() && ! $lenient) {
                 $this->fail(
                     'Tidak ada invoice terbuka. Gunakan menu Titip Saldo.'
                 );
@@ -115,9 +178,13 @@ class BillingLedger
             }
 
             if (array_diff($priority, $openIds)) {
-                $this->fail(
-                    'Pilihan invoice sudah berubah atau bukan milik pelanggan ini. Muat ulang halaman.'
-                );
+                if (! $lenient) {
+                    $this->fail(
+                        'Pilihan invoice sudah berubah atau bukan milik pelanggan ini. Muat ulang halaman.'
+                    );
+                }
+
+                $priority = array_values(array_intersect($priority, $openIds));
             }
 
             $receipt = BillingReceipt::create([
@@ -129,8 +196,8 @@ class BillingLedger
                 'paid_on' => $data['paid_on'],
                 'reference' => $data['reference'] ?? null,
                 'status' => 'active',
-                'recorded_by' => $user->id,
-                'recorded_by_name' => mb_substr($user->name, 0, 255),
+                'recorded_by' => $userId,
+                'recorded_by_name' => $actorName,
             ]);
 
             $remaining = (int) $data['amount'];
@@ -178,8 +245,8 @@ class BillingLedger
                     'note' => $kind === 'deposit'
                         ? 'Setoran titip saldo'
                         : 'Kelebihan pembayaran',
-                    'created_by' => $user->id,
-                    'created_by_name' => mb_substr($user->name, 0, 255),
+                    'created_by' => $userId,
+                    'created_by_name' => mb_substr($actorName, 0, 255),
                 ]);
             }
 

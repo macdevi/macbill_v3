@@ -15,6 +15,16 @@ class ReceiptSnapshot
         return 'Rp'.number_format($amount, 0, ',', '.');
     }
 
+    private static function methodLabel(?string $method): string
+    {
+        return match ($method) {
+            'cash' => 'Tunai',
+            'qris' => 'QRIS',
+            'minimarket' => 'Minimarket',
+            default => 'Transfer bank',
+        };
+    }
+
     private static function baseValues(BillingReceipt $receipt): array
     {
         $receipt->loadMissing('customer');
@@ -27,8 +37,7 @@ class ReceiptSnapshot
             '{nama_pelanggan}' => (string) ($receipt->customer?->name ?? '-'),
             '{kode_pelanggan}' => (string) ($receipt->customer?->code ?? '-'),
             '{jumlah_diterima}' => self::rupiah((int) $receipt->amount),
-            '{metode}' => $receipt->method === 'cash'
-                ? 'Tunai' : 'Transfer bank',
+            '{metode}' => self::methodLabel($receipt->method),
             '{referensi}' => $receipt->reference ?: '-',
             '{dicatat_oleh}' => (string) $receipt->recorded_by_name,
         ];
