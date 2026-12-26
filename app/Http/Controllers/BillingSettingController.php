@@ -201,4 +201,111 @@ class BillingSettingController extends Controller
         return redirect()->route('billing-settings.index')
             ->with('status', 'Ikon situs disimpan. Jika tab browser belum berubah, muat ulang dengan refresh keras.');
     }
+
+
+    public function updatePayments(Request $request): RedirectResponse
+    {
+        $settings = BillingSetting::current();
+
+        if ($request->has('reset')) {
+            $this->guardNoPendingPayments();
+
+            $settings->forceFill([
+                'payment_gateway' => null,
+                'midtrans_mode' => null,
+                'midtrans_server_key' => null,
+                'midtrans_signature_key' => null,
+            ])->save();
+
+            return redirect()->route('billing-settings.index')
+                ->with('status', 'Integrasi pembayaran dikembalikan ke nilai .env.');
+        }
+
+        $data = $request->validate([
+            'payment_gateway' => ['required', Rule::in(array_keys(\App\Services\PaymentSettings::GATEWAYS))],
+            'midtrans_mode' => ['required', Rule::in(array_keys(\App\Services\PaymentSettings::MODES))],
+            'midtrans_server_key' => ['nullable', 'string', 'max:200', 'regex:/^\S+$/'],
+            'midtrans_signature_key' => ['nullable', 'string', 'max:200', 'regex:/^\S+$/'],
+        ], [
+            'payment_gateway.in' => 'Gateway tidak valid.',
+            'midtrans_mode.in' => 'Mode tidak valid.',
+            'midtrans_server_key.regex' => 'Server Key tidak boleh memuat spasi.',
+            'midtrans_signature_key.regex' => 'Signature Key tidak boleh memuat spasi.',
+        ]);
+
+        $newServer = trim((string) ($data['midtrans_server_key'] ?? ''));
+        $newSignature = trim((string) ($data['midtrans_signature_key'] ?? ''));
+        $mode = (string) $data['midtrans_mode'];
+        $effectiveServer = $newServer !== '' ? $newServer : \App\Services\PaymentSettings::midtransServerKey();
+
+        if ($data['payment_gateway'] === 'midtrans' && $effectiveServer === '') {
+            throw ValidationException::withMessages([
+                'midtrans_server_key' => 'Isi Server Key Midtrans sebelum memilih Midtrans.',
+            ]);
+        }
+
+        if ($effectiveServer !== '') {
+            $sandboxKey = str_starts_with($effectiveServer, 'SB-');
+
+            if ($mode === 'sandbox' && ! $sandboxKey) {
+                throw ValidationException::withMessages([
+                    'midtrans_server_key' => 'Mode Sandbox memakai Server Key berawalan SB-. Kunci ini bukan kunci sandbox.',
+                ]);
+            }
+
+            if ($mode === 'production' && $sandboxKey) {
+                throw ValidationException::withMessages([
+                    'midtrans_server_key' => 'Mode Produksi tidak boleh memakai Server Key sandbox (SB-).',
+                ]);
+            }
+        }
+
+        $changed = $data['payment_gateway'] !== \App\Services\PaymentSettings::gateway()
+            || $mode !== \App\Services\PaymentSettings::midtransMode()
+            || ($newServer !== '' && $newServer !== \App\Services\PaymentSettings::midtransServerKey())
+            || ($newSignature !== '' && $newSignature !== \App\Services\PaymentSettings::midtransSignatureKey());
+
+        if ($changed) {
+            $this->guardNoPendingPayments();
+        }
+
+        $attributes = [
+            'payment_gateway' => $data['payment_gateway'],
+            'midtrans_mode' => $mode,
+        ];
+
+        if ($newServer !== '') {
+            $attributes['midtrans_server_key'] = $newServer;
+        }
+
+        if ($newSignature !== '') {
+            $attributes['midtrans_signature_key'] = $newSignature;
+        }
+
+        $settings->forceFill($attributes)->save();
+
+        return redirect()->route('billing-settings.index')
+            ->with('status', 'Integrasi pembayaran disimpan. Gunakan tombol Tes koneksi untuk memastikan kunci diterima.');
+    }
+
+    public function testPayments(): RedirectResponse
+    {
+        $result = app(\App\Services\Midtrans\MidtransClient::class)->checkCredentials();
+
+        if (! $result['ok']) {
+            return redirect()->route('billing-settings.index')
+                ->withErrors(['midtrans_server_key' => $result['message']]);
+        }
+
+        return redirect()->route('billing-settings.index')->with('status', $result['message']);
+    }
+
+    private function guardNoPendingPayments(): void
+    {
+        if (\App\Models\TripayPayment::where('status', \App\Models\TripayPayment::PENDING)->exists()) {
+            throw ValidationException::withMessages([
+                'payment_gateway' => 'Masih ada pembayaran pelanggan yang menunggu. Tunggu selesai atau kedaluwarsa sebelum mengubah gateway, mode, atau kunci.',
+            ]);
+        }
+    }
 }
