@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ResolvesPortalCustomer;
+use App\Models\BillingBalanceEntry;
 use App\Models\BillingReceipt;
 use App\Models\BillingSetting;
 use App\Models\Customer;
@@ -23,8 +24,8 @@ class PortalBillingController extends Controller
         return view('portal.invoices', [
             'customer' => $customer,
             'invoices' => Invoice::where('customer_id', $customer->id)
-                ->where('status', '!=', 'void')
-                ->orderByDesc('issued_on')
+                ->whereIn('status', ['unpaid', 'partial'])
+                ->orderBy('due_on')
                 ->orderByDesc('id')
                 ->limit(36)
                 ->get(),
@@ -38,6 +39,13 @@ class PortalBillingController extends Controller
         return view('portal.history', [
             'customer' => $customer,
             'receipts' => BillingReceipt::where('customer_id', $customer->id)
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get(),
+            'balanceUses' => BillingBalanceEntry::where('customer_id', $customer->id)
+                ->where('type', 'use')
+                ->where('status', 'active')
+                ->with('invoice:id,number')
                 ->orderByDesc('id')
                 ->limit(50)
                 ->get(),
