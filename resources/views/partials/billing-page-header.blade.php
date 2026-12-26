@@ -57,6 +57,34 @@
                 @endif
             @endcan
 
+            @can('access-billing')
+                <div class="billing-notif" id="billing-notif" data-url="{{ route('notifications.summary') }}">
+                    <button type="button" class="billing-notif-button" id="billing-notif-button"
+                        title="Notifikasi" aria-label="Notifikasi"
+                        aria-haspopup="dialog" aria-expanded="false"
+                        aria-controls="billing-notif-panel">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z"/>
+                            <path d="M10 20a2 2 0 0 0 4 0"/>
+                        </svg>
+                        <span class="billing-notif-badge" id="billing-notif-badge" hidden>0</span>
+                    </button>
+                    <div class="billing-notif-panel" id="billing-notif-panel"
+                        role="dialog" aria-label="Notifikasi" hidden>
+                        <div class="billing-notif-head">
+                            <strong>Permintaan menunggu</strong>
+                            <button type="button" id="billing-notif-close" aria-label="Tutup">&times;</button>
+                        </div>
+                        <ul class="billing-notif-list" id="billing-notif-list"></ul>
+                        <p class="billing-notif-empty" id="billing-notif-empty" hidden>Tidak ada permintaan baru.</p>
+                    </div>
+                </div>
+                <link rel="stylesheet" href="{{ asset('css/billing-notifications.css') }}?v=1">
+                <script src="{{ asset('js/billing-notifications.js') }}?v=1" defer></script>
+            @endcan
+
             @if(request()->routeIs('dashboard'))
                 <div class="billing-header-meta">
                     <span class="billing-header-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr((string) auth()->user()?->name, 0, 1)) }}</span>
