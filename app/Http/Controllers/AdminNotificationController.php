@@ -26,11 +26,18 @@ class AdminNotificationController extends Controller
                 'id' => $request->id,
                 'title' => $this->title($request),
                 'detail' => $this->detail($request),
-                'time' => CarbonImmutable::parse($request->created_at)->locale('id')->diffForHumans(),
+                'time' => $this->relativeTime($request),
             ])
             ->values();
 
         return response()->json(['count' => $count, 'items' => $items]);
+    }
+
+    private function relativeTime(CustomerRequest $request): string
+    {
+        $time = CarbonImmutable::parse($request->created_at)->locale('id');
+
+        return $time instanceof CarbonImmutable ? $time->diffForHumans() : '';
     }
 
     private function title(CustomerRequest $request): string
