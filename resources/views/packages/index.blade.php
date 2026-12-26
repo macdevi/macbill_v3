@@ -25,7 +25,10 @@
             <h1>Paket Internet</h1>
             <p>Kelola harga layanan dan pemetaan profil normal per router.</p>
         </div>
-        <button type="button" class="pkg-button pkg-primary" id="pkg-add">+ Tambah Paket</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button type="button" class="pkg-button" id="pkg-offer-open">Paket Pilihan ({{ $packages->where('is_active', true)->sum(fn ($p) => $p->offeredRouters->count()) }})</button>
+            <button type="button" class="pkg-button pkg-primary" id="pkg-add">+ Tambah Paket</button>
+        </div>
     </div>
 
     @if(session('status'))
@@ -234,6 +237,61 @@
     </div>
 </dialog>
 
+<dialog id="pkg-offer-modal" class="pkg-modal" aria-labelledby="pkg-offer-title">
+    <div class="pkg-modal-inner">
+        <div class="pkg-modal-heading">
+            <h2 id="pkg-offer-title">Paket pilihan</h2>
+            <button type="button" class="pkg-close" data-offer-close aria-label="Tutup">&times;</button>
+        </div>
+        <p class="pkg-muted">Pilih router MikroTik, lalu centang paket yang ditawarkan kepada pelanggan pada router itu. Paket PPPoE hanya bisa dipilih jika sudah dipetakan ke router tersebut.</p>
+        <form method="POST" action="{{ route('packages.offered') }}">
+            @csrf
+            @method('PUT')
+            @if($routers->isEmpty())
+                <p class="pkg-muted">Belum ada router.</p>
+            @else
+                <label for="pkg-offer-router">Router</label>
+                <select id="pkg-offer-router">
+                    @foreach($routers as $router)
+                        <option value="{{ $router->id }}">{{ $router->name }}</option>
+                    @endforeach
+                </select>
+
+                @foreach($routers as $router)
+                    @php
+                        $eligible = $packages->filter(fn ($p) => $p->is_active
+                            && ($p->service_type === 'static' || $p->routers->contains('id', $router->id)));
+                    @endphp
+                    <fieldset class="pkg-offer-group" data-router="{{ $router->id }}"
+                        style="border:0;padding:0;margin:0" @if(! $loop->first) hidden @endif>
+                        @forelse($eligible as $package)
+                            <label class="pkg-check" style="display:flex;gap:10px;align-items:flex-start;margin:10px 0">
+                                <input type="checkbox" name="offers[{{ $router->id }}][]"
+                                    value="{{ $package->id }}"
+                                    @checked($package->offeredRouters->contains('id', $router->id))>
+                                <span>
+                                    <strong>{{ $package->name }}</strong>
+                                    <small class="pkg-muted" style="display:block">
+                                        Rp {{ number_format($package->monthly_price, 0, ',', '.') }} / bulan
+                                        &middot; {{ $package->download_mbps !== null ? rtrim(rtrim($package->download_mbps, '0'), '.') : '-' }}/{{ $package->upload_mbps !== null ? rtrim(rtrim($package->upload_mbps, '0'), '.') : '-' }} Mbps
+                                        &middot; {{ $package->service_type === 'pppoe' ? 'PPPoE' : 'IP statis' }}
+                                    </small>
+                                </span>
+                            </label>
+                        @empty
+                            <p class="pkg-muted">Belum ada paket aktif yang dipetakan ke router ini.</p>
+                        @endforelse
+                    </fieldset>
+                @endforeach
+            @endif
+            <div class="pkg-actions pkg-modal-actions">
+                <button type="button" class="pkg-button" data-offer-close>Batal</button>
+                <button type="submit" class="pkg-button pkg-primary">Simpan pilihan</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
 <dialog id="pkg-delete-modal" class="pkg-modal pkg-modal-small" aria-labelledby="pkg-delete-title">
     <div class="pkg-modal-inner">
         <h2 id="pkg-delete-title">Hapus paket?</h2>
@@ -321,6 +379,8 @@
 </dialog>
 
 <script src="{{ asset('js/billing-package-details.js') }}?v=1" defer></script>
+
+<script src="{{ asset('js/billing-package-offer.js') }}?v=2" defer></script>
 
 @include('partials.billing-launcher')
 <script src="{{ asset('js/billing-launcher.js') }}?v=1795253508806308910" defer></script>
