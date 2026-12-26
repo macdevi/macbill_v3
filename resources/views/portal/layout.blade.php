@@ -77,8 +77,7 @@
     <nav class="pt-tabs" aria-label="Menu portal">
         <div>
             <a href="{{ route('portal.home') }}" @class(['on' => request()->routeIs('portal.home')])><i class="c1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></i>Beranda</a>
-            <a href="{{ route('portal.invoices') }}" @class(['on' => request()->routeIs('portal.invoices')])><i class="c2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6" fill="none"/></svg></i>Tagihan</a>
-            <a href="{{ route('portal.history') }}" @class(['on' => request()->routeIs('portal.history', 'portal.receipts.*')])><i class="c3"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" fill="none"/></svg></i>Riwayat</a>
+            <a href="{{ route('portal.invoices') }}" @class(['on' => request()->routeIs('portal.invoices', 'portal.history', 'portal.receipts.*')])><i class="c2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6" fill="none"/></svg></i>Tagihan</a>
             <a href="{{ route('portal.pay') }}" @class(['on' => request()->routeIs('portal.pay', 'portal.payments.*')])><i class="c4"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4" fill="none"/></svg></i>Bayar</a>
             <a href="{{ route('portal.help') }}" @class(['on' => request()->routeIs('portal.help')])><i class="c5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></i>Bantuan</a>
         </div>
