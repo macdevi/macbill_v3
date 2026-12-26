@@ -56,4 +56,36 @@ class CustomerPackageChange
 
         return null;
     }
+
+    /**
+     * Rencana perubahan di router untuk pindah ke paket baru.
+     *
+     * @return array{switch: bool, from: ?string, to: ?string, error: ?string}
+     */
+    public static function networkPlan(Customer $customer, InternetPackage $package): array
+    {
+        if ($customer->service_type !== 'pppoe') {
+            return ['switch' => false, 'from' => null, 'to' => null, 'error' => null];
+        }
+
+        if (blank($customer->pppoe_username)) {
+            return ['switch' => false, 'from' => null, 'to' => null, 'error' => 'Pelanggan PPPoE belum memiliki username.'];
+        }
+
+        $routerId = (int) $customer->network_router_id;
+        $current = InternetPackage::find($customer->internet_package_id);
+
+        $from = (string) ($current?->routers()->where('network_routers.id', $routerId)->first()?->pivot->getAttribute('normal_profile') ?? '');
+        $to = (string) ($package->routers()->where('network_routers.id', $routerId)->first()?->pivot->getAttribute('normal_profile') ?? '');
+
+        if ($from === '') {
+            return ['switch' => false, 'from' => null, 'to' => $to, 'error' => 'Paket saat ini belum punya profil normal pada router pelanggan.'];
+        }
+
+        if ($to === '') {
+            return ['switch' => false, 'from' => $from, 'to' => null, 'error' => 'Paket tujuan belum punya profil normal pada router pelanggan.'];
+        }
+
+        return ['switch' => $from !== $to, 'from' => $from, 'to' => $to, 'error' => null];
+    }
 }

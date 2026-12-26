@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerRequest;
+use App\Models\NetworkRouter;
 use App\Services\CustomerPackageChange;
 use App\Services\InvoicePeriod;
+use App\Services\IsolationRouterReader;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 class CustomerRequestController extends Controller
 {
@@ -83,6 +86,12 @@ class CustomerRequestController extends Controller
             return back()->withErrors(['request' => $error]);
         }
 
+        $plan = CustomerPackageChange::networkPlan($customer, $package);
+
+        if ($plan['error'] !== null) {
+            return back()->withErrors(['request' => $plan['error']]);
+        }
+
         $affected = CustomerRequest::whereKey($item->id)
             ->where('status', 'pending')
             ->update([
@@ -96,9 +105,63 @@ class CustomerRequestController extends Controller
         return back()->with(
             'status',
             $affected > 0
-                ? 'Disetujui. Paket baru diterapkan otomatis pada '.$data['effective_from'].' pukul 00:30 WIB, setelah tagihan terbit.'
+                ? 'Disetujui. Paket'.($plan['switch'] ? ' dan profil router' : '').' diterapkan otomatis pada '.$data['effective_from'].' pukul 00:30 WIB, setelah tagihan terbit.'
                 : 'Permintaan sudah diproses oleh admin lain.'
         );
+    }
+
+    public function preview(int $id): RedirectResponse
+    {
+        $item = $this->find($id);
+        $customer = $item->customer()->first();
+        $package = $item->requestedPackage()->first();
+
+        if ($item->type !== 'package_change' || $customer === null || $package === null) {
+            return back()->withErrors(['request' => 'Permintaan ini tidak dapat diperiksa.']);
+        }
+
+        $plan = CustomerPackageChange::networkPlan($customer, $package);
+
+        if ($plan['error'] !== null) {
+            return back()->withErrors(['request' => $plan['error']]);
+        }
+
+        if (! $plan['switch']) {
+            return back()->with('status', 'Tidak ada perubahan profil di router untuk paket ini. Hanya data billing yang berubah.');
+        }
+
+        /** @var NetworkRouter|null $router */
+        $router = $customer->router()->first();
+
+        if ($router === null) {
+            return back()->withErrors(['request' => 'Router pelanggan tidak ditemukan.']);
+        }
+
+        try {
+            $profile = app(IsolationRouterReader::class)->profileOf($router, (string) $customer->pppoe_username);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['request' => 'Router tidak dapat dibaca saat ini. Coba lagi nanti.']);
+        }
+
+        if ($profile === $plan['from']) {
+            return back()->with(
+                'status',
+                "Router {$router->name}: akun memakai profil '{$profile}' (sesuai). Saat diterapkan diganti ke '{$plan['to']}' dan sesi PPPoE aktif diputus singkat."
+            );
+        }
+
+        if ($profile === $plan['to']) {
+            return back()->with(
+                'status',
+                "Router {$router->name}: akun sudah memakai profil '{$profile}'. Saat diterapkan hanya data billing yang disamakan."
+            );
+        }
+
+        return back()->withErrors([
+            'request' => "Profil akun di router ('{$profile}') berbeda dari profil normal paket saat ini ('{$plan['from']}'). Penerapan otomatis akan ditunda sampai sesuai.",
+        ]);
     }
 
     public function reject(Request $request, int $id): RedirectResponse

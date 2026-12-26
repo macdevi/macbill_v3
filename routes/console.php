@@ -14,7 +14,7 @@ Schedule::command('billing:generate-invoices --commit')
     ->withoutOverlapping();
 
 Schedule::command('billing:apply-package-changes')
-    ->dailyAt('00:30')
+    ->dailyAt('00:05')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
 
