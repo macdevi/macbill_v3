@@ -162,7 +162,7 @@
         </script>
 
     @elseif ($state === 'paid')
-        <span class="st ok">Pembayaran berhasil</span>
+        <span class="st ok">Pembayaran diterima</span>
         <div class="tot">{{ $rp($payment->amount) }}</div>
         <p class="muted">Terima kasih. Pembayaran sudah dicatat, tidak ada yang perlu Anda lakukan lagi.</p>
         @if ($payment->receipt_id)
