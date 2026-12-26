@@ -23,6 +23,29 @@ class InternetPackageController extends Controller
         ]);
     }
 
+    public function offered(Request $request)
+    {
+        $data = $request->validate([
+            'package_ids' => ['nullable', 'array', 'max:200'],
+            'package_ids.*' => ['integer', 'distinct', 'exists:internet_packages,id'],
+        ]);
+
+        $ids = array_map('intval', $data['package_ids'] ?? []);
+
+        DB::transaction(function () use ($ids) {
+            InternetPackage::query()->update(['is_offered' => false]);
+
+            if ($ids !== []) {
+                InternetPackage::whereIn('id', $ids)
+                    ->where('is_active', true)
+                    ->update(['is_offered' => true]);
+            }
+        });
+
+        return redirect()->route('packages.index')
+            ->with('status', 'Paket pilihan disimpan. Pelanggan hanya melihat paket aktif yang dipilih.');
+    }
+
     public function store(Request $request)
     {
         return $this->persist($request, new InternetPackage);

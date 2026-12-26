@@ -19,6 +19,7 @@ class InternetPackage extends Model
             'download_mbps' => 'decimal:3',
             'upload_mbps' => 'decimal:3',
             'is_active' => 'boolean',
+            'is_offered' => 'boolean',
         ];
     }
 

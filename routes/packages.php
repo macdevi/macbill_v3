@@ -17,6 +17,7 @@ Route::middleware(['auth', 'verified', 'can:manage-system'])
             ->middleware('throttle:60,1,packages-3')->name('profile-details');
         Route::get('/', [InternetPackageController::class, 'index'])->name('index');
         Route::post('/', [InternetPackageController::class, 'store'])->name('store');
+        Route::put('/offered', [InternetPackageController::class, 'offered'])->name('offered');
         Route::put('/{package}', [InternetPackageController::class, 'update'])->name('update');
         Route::delete('/{package}', [InternetPackageController::class, 'destroy'])->name('destroy');
     });
