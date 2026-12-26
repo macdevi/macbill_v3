@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\TripayPayment;
 use App\Services\Tripay\TripayClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -241,6 +242,88 @@ class TripayPayments
     }
 
     /**
+     * Cek status satu pembayaran ke gateway saat pelanggan membuka halamannya.
+     * Dibatasi sekali tiap 8 detik per pembayaran agar API gateway tidak dibanjiri.
+     */
+    public function refresh(TripayPayment $row): TripayPayment
+    {
+        if (
+            $row->status !== TripayPayment::PENDING
+            || blank($row->tripay_reference)
+            || (string) $row->gateway !== $this->gateway()
+            || ! Cache::add('payment-refresh:'.$row->id, 1, 8)
+        ) {
+            return $row;
+        }
+
+        try {
+            $d = $this->remoteDetail($row);
+
+            if (
+                strtoupper((string) ($d['status'] ?? '')) === 'UNPAID'
+                && $row->expired_at !== null
+                && CarbonImmutable::parse($row->expired_at)->isPast()
+            ) {
+                $d['status'] = 'EXPIRED';
+            }
+
+            $this->apply((int) $row->id, $d);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $row->refresh();
+    }
+
+    /**
+     * Batalkan pembayaran pending milik pelanggan. Kebenaran status selalu dibaca
+     * ulang dari gateway: bila ternyata sudah dibayar, pembayaran dikreditkan.
+     */
+    public function cancel(TripayPayment $row): TripayPayment
+    {
+        if ($row->status !== TripayPayment::PENDING) {
+            return $row;
+        }
+
+        if (filled($row->tripay_reference) && $this->canCancelRemotely()) {
+            try {
+                $this->remoteCancel($row);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            try {
+                $this->apply((int) $row->id, $this->remoteDetail($row));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            $row->refresh();
+
+            if ($row->status === TripayPayment::PENDING) {
+                Log::warning('Gateway belum mengonfirmasi pembatalan. Pembayaran ditutup di sistem; callback PAID tetap dikreditkan.', [
+                    'tripay_payment_id' => $row->id,
+                ]);
+
+                $row->update([
+                    'status' => TripayPayment::FAILED,
+                    'open_customer_id' => null,
+                ]);
+                $row->refresh();
+            }
+
+            return $row;
+        }
+
+        $row->update([
+            'status' => TripayPayment::FAILED,
+            'open_customer_id' => null,
+        ]);
+
+        return $row->refresh();
+    }
+
+    /**
      * Memeriksa pembayaran pending ke Tripay (jaring pengaman callback hilang).
      */
     public function reconcile(): int
@@ -376,6 +459,13 @@ class TripayPayments
     {
         return 'tripay';
     }
+
+    protected function canCancelRemotely(): bool
+    {
+        return false;
+    }
+
+    protected function remoteCancel(TripayPayment $row): void {}
 
     /**
      * @return array<string, mixed>

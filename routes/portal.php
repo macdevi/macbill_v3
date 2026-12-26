@@ -30,5 +30,11 @@ Route::prefix('portal')->name('portal.')->group(function () {
             ->middleware('throttle:6,1,portal-pay')->name('pay.store');
         Route::get('/bayar/{id}', [PortalPaymentController::class, 'show'])
             ->whereNumber('id')->name('payments.show');
+        Route::get('/bayar/{id}/status', [PortalPaymentController::class, 'status'])
+            ->whereNumber('id')->middleware('throttle:60,1,portal-pay-status')->name('payments.status');
+        Route::get('/bayar/{id}/qr', [PortalPaymentController::class, 'qr'])
+            ->whereNumber('id')->middleware('throttle:20,1,portal-pay-qr')->name('payments.qr');
+        Route::post('/bayar/{id}/batal', [PortalPaymentController::class, 'cancel'])
+            ->whereNumber('id')->middleware('throttle:10,1,portal-pay-cancel')->name('payments.cancel');
     });
 });

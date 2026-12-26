@@ -74,6 +74,46 @@ class MidtransClient
     }
 
     /**
+     * Batalkan transaksi pending (QRIS, VA, minimarket). Status 200 = berhasil.
+     *
+     * @return array<string, mixed>
+     */
+    public function cancel(string $orderId): array
+    {
+        $this->ensureConfigured();
+
+        $json = $this->request()->post('/v2/'.rawurlencode($orderId).'/cancel')->json();
+
+        if (! is_array($json) || (string) ($json['status_code'] ?? '') !== '200') {
+            throw new MidtransException(
+                'Midtrans cancel gagal: '.self::errorDetail($json)
+            );
+        }
+
+        return $json;
+    }
+
+    /**
+     * Kadaluarsakan transaksi pending agar tidak bisa dibayar lagi. Status 200 = berhasil.
+     *
+     * @return array<string, mixed>
+     */
+    public function expire(string $orderId): array
+    {
+        $this->ensureConfigured();
+
+        $json = $this->request()->post('/v2/'.rawurlencode($orderId).'/expire')->json();
+
+        if (! is_array($json) || (string) ($json['status_code'] ?? '') !== '200') {
+            throw new MidtransException(
+                'Midtrans expire gagal: '.self::errorDetail($json)
+            );
+        }
+
+        return $json;
+    }
+
+    /**
      * Status transaksi. Kode 407 (expire) dan 202 (deny) tetap berisi status yang sah.
      *
      * @return array<string, mixed>
