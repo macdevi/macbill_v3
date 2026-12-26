@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\BillingSetting;
+use App\Models\TripayPayment;
 use App\Services\FaviconMaker;
 use App\Services\LoginScreen;
+use App\Services\Midtrans\MidtransClient;
+use App\Services\PaymentSettings;
 use App\Services\ReceiptText;
 use App\Services\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
@@ -221,8 +224,8 @@ class BillingSettingController extends Controller
         }
 
         $data = $request->validate([
-            'payment_gateway' => ['required', Rule::in(array_keys(\App\Services\PaymentSettings::GATEWAYS))],
-            'midtrans_mode' => ['required', Rule::in(array_keys(\App\Services\PaymentSettings::MODES))],
+            'payment_gateway' => ['required', Rule::in(array_keys(PaymentSettings::GATEWAYS))],
+            'midtrans_mode' => ['required', Rule::in(array_keys(PaymentSettings::MODES))],
             'midtrans_server_key' => ['nullable', 'string', 'max:200', 'regex:/^\S+$/'],
             'midtrans_signature_key' => ['nullable', 'string', 'max:200', 'regex:/^\S+$/'],
         ], [
@@ -235,7 +238,7 @@ class BillingSettingController extends Controller
         $newServer = trim((string) ($data['midtrans_server_key'] ?? ''));
         $newSignature = trim((string) ($data['midtrans_signature_key'] ?? ''));
         $mode = (string) $data['midtrans_mode'];
-        $effectiveServer = $newServer !== '' ? $newServer : \App\Services\PaymentSettings::midtransServerKey();
+        $effectiveServer = $newServer !== '' ? $newServer : PaymentSettings::midtransServerKey();
 
         if ($data['payment_gateway'] === 'midtrans' && $effectiveServer === '') {
             throw ValidationException::withMessages([
@@ -259,10 +262,10 @@ class BillingSettingController extends Controller
             }
         }
 
-        $changed = $data['payment_gateway'] !== \App\Services\PaymentSettings::gateway()
-            || $mode !== \App\Services\PaymentSettings::midtransMode()
-            || ($newServer !== '' && $newServer !== \App\Services\PaymentSettings::midtransServerKey())
-            || ($newSignature !== '' && $newSignature !== \App\Services\PaymentSettings::midtransSignatureKey());
+        $changed = $data['payment_gateway'] !== PaymentSettings::gateway()
+            || $mode !== PaymentSettings::midtransMode()
+            || ($newServer !== '' && $newServer !== PaymentSettings::midtransServerKey())
+            || ($newSignature !== '' && $newSignature !== PaymentSettings::midtransSignatureKey());
 
         if ($changed) {
             $this->guardNoPendingPayments();
@@ -289,7 +292,7 @@ class BillingSettingController extends Controller
 
     public function testPayments(): RedirectResponse
     {
-        $result = app(\App\Services\Midtrans\MidtransClient::class)->checkCredentials();
+        $result = app(MidtransClient::class)->checkCredentials();
 
         if (! $result['ok']) {
             return redirect()->route('billing-settings.index')
@@ -301,7 +304,7 @@ class BillingSettingController extends Controller
 
     private function guardNoPendingPayments(): void
     {
-        if (\App\Models\TripayPayment::where('status', \App\Models\TripayPayment::PENDING)->exists()) {
+        if (TripayPayment::where('status', TripayPayment::PENDING)->exists()) {
             throw ValidationException::withMessages([
                 'payment_gateway' => 'Masih ada pembayaran pelanggan yang menunggu. Tunggu selesai atau kedaluwarsa sebelum mengubah gateway, mode, atau kunci.',
             ]);
