@@ -75,8 +75,8 @@ class CustomerPackageChange
         $routerId = (int) $customer->network_router_id;
         $current = InternetPackage::find($customer->internet_package_id);
 
-        $from = (string) ($current?->routers()->where('network_routers.id', $routerId)->first()?->pivot?->normal_profile ?? '');
-        $to = (string) ($package->routers()->where('network_routers.id', $routerId)->first()?->pivot?->normal_profile ?? '');
+        $from = (string) ($current?->routers()->where('network_routers.id', $routerId)->first()?->pivot->getAttribute('normal_profile') ?? '');
+        $to = (string) ($package->routers()->where('network_routers.id', $routerId)->first()?->pivot->getAttribute('normal_profile') ?? '');
 
         if ($from === '') {
             return ['switch' => false, 'from' => null, 'to' => $to, 'error' => 'Paket saat ini belum punya profil normal pada router pelanggan.'];

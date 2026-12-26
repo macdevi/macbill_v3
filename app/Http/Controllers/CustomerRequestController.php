@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerRequest;
+use App\Models\NetworkRouter;
 use App\Services\CustomerPackageChange;
 use App\Services\InvoicePeriod;
 use App\Services\IsolationRouterReader;
@@ -129,6 +130,7 @@ class CustomerRequestController extends Controller
             return back()->with('status', 'Tidak ada perubahan profil di router untuk paket ini. Hanya data billing yang berubah.');
         }
 
+        /** @var NetworkRouter|null $router */
         $router = $customer->router()->first();
 
         if ($router === null) {

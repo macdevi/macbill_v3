@@ -74,9 +74,16 @@ class CustomerPackageSwitch
             $counts[$this->reconcileOne($action)]++;
         }
 
-        return $counts;
+        return [
+            'applied' => $counts['applied'],
+            'released' => $counts['released'],
+            'unknown' => $counts['unknown'],
+        ];
     }
 
+    /**
+     * @param  array<string, mixed>  $result
+     */
     public function finalize(int $actionId, array $result): bool
     {
         try {
@@ -128,6 +135,9 @@ class CustomerPackageSwitch
         }
     }
 
+    /**
+     * @return array<string, mixed>|string|null
+     */
     private function reserve(int $requestId): array|string|null
     {
         return DB::transaction(function () use ($requestId): array|string|null {
@@ -228,6 +238,9 @@ class CustomerPackageSwitch
         return true;
     }
 
+    /**
+     * @param  array<string, mixed>  $context
+     */
     private function switchRouter(int $actionId, array $context): string
     {
         $armed = false;
