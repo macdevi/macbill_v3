@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\TripayPayment;
 use App\Services\Tripay\TripayClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -238,6 +239,40 @@ class TripayPayments
                 default => true,
             };
         });
+    }
+
+    /**
+     * Cek status satu pembayaran ke gateway saat pelanggan membuka halamannya.
+     * Dibatasi sekali tiap 8 detik per pembayaran agar API gateway tidak dibanjiri.
+     */
+    public function refresh(TripayPayment $row): TripayPayment
+    {
+        if (
+            $row->status !== TripayPayment::PENDING
+            || blank($row->tripay_reference)
+            || (string) $row->gateway !== $this->gateway()
+            || ! Cache::add('payment-refresh:'.$row->id, 1, 8)
+        ) {
+            return $row;
+        }
+
+        try {
+            $d = $this->remoteDetail($row);
+
+            if (
+                strtoupper((string) ($d['status'] ?? '')) === 'UNPAID'
+                && $row->expired_at !== null
+                && CarbonImmutable::parse($row->expired_at)->isPast()
+            ) {
+                $d['status'] = 'EXPIRED';
+            }
+
+            $this->apply((int) $row->id, $d);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $row->refresh();
     }
 
     /**
