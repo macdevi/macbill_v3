@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BillingSetting;
 use App\Models\Customer;
+use App\Models\NetworkRouter;
 use App\Models\Scopes\WilayahScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class CustomerUsageMeter
         foreach ($groups as $group) {
             $router = $group->first()?->router;
 
-            if ($router === null) {
+            if (! $router instanceof NetworkRouter) {
                 continue;
             }
 
@@ -76,7 +77,10 @@ class CustomerUsageMeter
             ? $today
             : $today->startOfMonth()->addMonthNoOverflow();
 
-        return InvoicePeriod::forIssueMonth($issue->year, $issue->month, $day);
+        /** @var array{issued_on: CarbonImmutable, period_start: CarbonImmutable, period_end: CarbonImmutable} $period */
+        $period = InvoicePeriod::forIssueMonth($issue->year, $issue->month, $day);
+
+        return $period;
     }
 
     /**

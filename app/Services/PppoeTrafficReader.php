@@ -73,12 +73,7 @@ class PppoeTrafficReader
 
             return $result;
         } finally {
-            if ($client !== null && method_exists($client, 'disconnect')) {
-                try {
-                    $client->disconnect();
-                } catch (\Throwable $ignored) {
-                }
-            }
+            unset($client);
         }
     }
 }
