@@ -202,7 +202,6 @@ class BillingSettingController extends Controller
             ->with('status', 'Ikon situs disimpan. Jika tab browser belum berubah, muat ulang dengan refresh keras.');
     }
 
-
     public function updatePayments(Request $request): RedirectResponse
     {
         $settings = BillingSetting::current();
