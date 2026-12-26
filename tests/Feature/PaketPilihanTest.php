@@ -75,8 +75,15 @@ test('superadmin menyimpan paket pilihan per router dan server menyaring yang ti
     expect(DB::table('package_offers')->count())->toBe(0);
 });
 
-test('admin biasa tidak dapat mengubah paket pilihan', function () {
-    $this->actingAs(User::factory()->create())
+test('akun admin nonaktif tidak dapat mengubah paket pilihan', function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => false]))
         ->put(route('packages.offered'), [])
         ->assertForbidden();
+});
+
+test('admin aktif dapat mengubah paket pilihan', function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->put(route('packages.offered'), [])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
 });
