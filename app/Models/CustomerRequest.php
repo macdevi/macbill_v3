@@ -22,16 +22,19 @@ class CustomerRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
+    /** @return BelongsTo<InternetPackage, $this> */
     public function currentPackage(): BelongsTo
     {
         return $this->belongsTo(InternetPackage::class, 'current_package_id');
     }
 
+    /** @return BelongsTo<InternetPackage, $this> */
     public function requestedPackage(): BelongsTo
     {
         return $this->belongsTo(InternetPackage::class, 'requested_package_id');

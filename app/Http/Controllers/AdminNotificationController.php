@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerRequest;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
@@ -25,7 +26,7 @@ class AdminNotificationController extends Controller
                 'id' => $request->id,
                 'title' => $this->title($request),
                 'detail' => $this->detail($request),
-                'time' => $request->created_at?->locale('id')->diffForHumans() ?? '',
+                'time' => CarbonImmutable::parse($request->created_at)->locale('id')->diffForHumans(),
             ])
             ->values();
 
@@ -34,7 +35,7 @@ class AdminNotificationController extends Controller
 
     private function title(CustomerRequest $request): string
     {
-        $name = $request->customer?->name ?? 'Pelanggan';
+        $name = (string) (data_get($request->customer, 'name') ?? 'Pelanggan');
 
         return match ($request->type) {
             'package_change' => 'Perubahan paket: '.$name,
@@ -47,8 +48,8 @@ class AdminNotificationController extends Controller
     private function detail(CustomerRequest $request): string
     {
         if ($request->type === 'package_change') {
-            return ($request->currentPackage?->name ?? '-')
-                .' → '.($request->requestedPackage?->name ?? '-');
+            return (string) (data_get($request->currentPackage, 'name') ?? '-')
+                .' → '.(string) (data_get($request->requestedPackage, 'name') ?? '-');
         }
 
         return Str::limit((string) $request->message, 80);
