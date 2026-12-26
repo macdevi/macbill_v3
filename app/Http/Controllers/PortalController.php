@@ -11,6 +11,7 @@ use App\Models\OltOnu;
 use App\Services\BillingLedger;
 use App\Services\CustomerConnectionMonitor;
 use App\Services\CustomerPricing;
+use App\Services\CustomerUsageMeter;
 use App\Services\InvoicePeriod;
 use App\Services\WhatsAppMessage;
 use Carbon\CarbonImmutable;
@@ -63,6 +64,7 @@ class PortalController extends Controller
             'connection' => $connection,
             'service' => $service,
             'monthly' => $monthly,
+            'usage' => app(CustomerUsageMeter::class)->summary($customer),
             'recent' => BillingReceipt::where('customer_id', $customer->id)
                 ->orderByDesc('id')
                 ->limit(3)
