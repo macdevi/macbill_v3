@@ -79,10 +79,11 @@
                         </div>
                         <ul class="billing-notif-list" id="billing-notif-list"></ul>
                         <p class="billing-notif-empty" id="billing-notif-empty" hidden>Tidak ada permintaan baru.</p>
+                        <a class="billing-notif-all" href="{{ route('requests.index') }}">Lihat semua permintaan</a>
                     </div>
                 </div>
-                <link rel="stylesheet" href="{{ asset('css/billing-notifications.css') }}?v=1">
-                <script src="{{ asset('js/billing-notifications.js') }}?v=1" defer></script>
+                <link rel="stylesheet" href="{{ asset('css/billing-notifications.css') }}?v=2">
+                <script src="{{ asset('js/billing-notifications.js') }}?v=2" defer></script>
             @endcan
 
             @if(request()->routeIs('dashboard'))

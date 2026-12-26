@@ -60,6 +60,7 @@ require __DIR__.'/users.php';
 require __DIR__.'/wilayah.php';
 require __DIR__.'/portal.php';
 require __DIR__.'/notifications.php';
+require __DIR__.'/customer-requests.php';
 
 require __DIR__.'/data-reset.php';
 

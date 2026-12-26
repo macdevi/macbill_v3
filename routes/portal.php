@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\PortalBillingController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PortalPackageController;
 use App\Http\Controllers\PortalPaymentController;
+use App\Http\Controllers\PortalRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal')->name('portal.')->group(function () {
@@ -11,6 +13,13 @@ Route::prefix('portal')->name('portal.')->group(function () {
     Route::middleware('portal')->group(function () {
         Route::get('/', [PortalController::class, 'home'])->name('home');
         Route::get('/bantuan', [PortalController::class, 'help'])->name('help');
+        Route::post('/bantuan', [PortalRequestController::class, 'store'])
+            ->middleware('throttle:5,1,portal-request')->name('requests.store');
+        Route::get('/paket', [PortalPackageController::class, 'index'])->name('packages');
+        Route::post('/paket', [PortalPackageController::class, 'store'])
+            ->middleware('throttle:6,1,portal-package')->name('packages.store');
+        Route::post('/paket/{id}/batal', [PortalPackageController::class, 'cancel'])
+            ->whereNumber('id')->middleware('throttle:10,1,portal-package-cancel')->name('packages.cancel');
         Route::get('/tagihan', [PortalBillingController::class, 'invoices'])->name('invoices');
         Route::get('/riwayat', [PortalBillingController::class, 'history'])->name('history');
         Route::get('/nota/{id}', [PortalBillingController::class, 'receipt'])
