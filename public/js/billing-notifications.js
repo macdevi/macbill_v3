@@ -31,7 +31,11 @@
             title.textContent = item.title;
             detail.textContent = item.detail;
             time.textContent = item.time;
-            row.append(title, detail, time);
+            const link = document.createElement('a');
+
+            link.href = item.url;
+            link.append(title, detail, time);
+            row.append(link);
             list.append(row);
         });
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BillingReceipt;
 use App\Models\BillingSetting;
 use App\Models\Customer;
+use App\Models\CustomerRequest;
 use App\Models\Invoice;
 use App\Models\NetworkRouter;
 use App\Models\OltOnu;
@@ -82,6 +83,11 @@ class PortalController extends Controller
         return view('portal.help', [
             'customer' => $customer,
             'areaName' => (string) (data_get($customer->wilayah, 'name') ?? ''),
+            'requests' => CustomerRequest::where('customer_id', $customer->id)
+                ->whereIn('type', ['complaint', 'billing'])
+                ->latest()
+                ->limit(5)
+                ->get(),
             'helpUrl' => $phone === null ? null : 'https://wa.me/'.$phone.'?text='.rawurlencode(
                 'Halo admin, saya '.$customer->name.' ('.$customer->code.') butuh bantuan.'
             ),

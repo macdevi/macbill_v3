@@ -24,6 +24,7 @@ class AdminNotificationController extends Controller
             ->get()
             ->map(fn (CustomerRequest $request) => [
                 'id' => $request->id,
+                'url' => route('requests.index'),
                 'title' => $this->title($request),
                 'detail' => $this->detail($request),
                 'time' => $this->relativeTime($request),

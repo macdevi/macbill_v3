@@ -39,4 +39,26 @@ class CustomerRequest extends Model
     {
         return $this->belongsTo(InternetPackage::class, 'requested_package_id');
     }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            'pending' => 'Menunggu',
+            'approved' => 'Disetujui',
+            'rejected' => 'Ditolak',
+            'done' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+            default => (string) $this->status,
+        };
+    }
+
+    public function typeLabel(): string
+    {
+        return match ($this->type) {
+            'package_change' => 'Perubahan paket',
+            'complaint' => 'Keluhan',
+            'billing' => 'Masalah tagihan',
+            default => (string) $this->type,
+        };
+    }
 }
