@@ -17,4 +17,10 @@ Route::middleware(['auth', 'verified', 'can:manage-users'])
         Route::put('/favicon', [BillingSettingController::class, 'updateFavicon'])
             ->middleware('throttle:10,1,billing-settings-3')
             ->name('favicon');
+        Route::put('/payments', [BillingSettingController::class, 'updatePayments'])
+            ->middleware('throttle:10,1,billing-settings-4')
+            ->name('payments');
+        Route::post('/payments/test', [BillingSettingController::class, 'testPayments'])
+            ->middleware('throttle:6,1,billing-settings-5')
+            ->name('payments.test');
     });

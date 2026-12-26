@@ -24,6 +24,8 @@ class BillingSetting extends Model
             'tax_rate_bps' => 'integer',
             'default_tax_enabled' => 'boolean',
             'login_screen' => 'array',
+            'midtrans_server_key' => 'encrypted',
+            'midtrans_signature_key' => 'encrypted',
         ];
     }
 

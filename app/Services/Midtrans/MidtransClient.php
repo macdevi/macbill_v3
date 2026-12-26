@@ -2,6 +2,7 @@
 
 namespace App\Services\Midtrans;
 
+use App\Services\PaymentSettings;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -14,7 +15,7 @@ class MidtransClient
 
     public function baseUrl(): string
     {
-        return config('midtrans.mode') === 'production'
+        return PaymentSettings::midtransMode() === 'production'
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com';
     }
@@ -125,6 +126,35 @@ class MidtransClient
         return mb_substr(implode('; ', $parts), 0, 300);
     }
 
+    /**
+     * Uji kunci tanpa membuat transaksi: order acak yang pasti tidak ada.
+     * Kunci salah dijawab 401, kunci benar dijawab 404.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function checkCredentials(): array
+    {
+        if (! $this->configured()) {
+            return ['ok' => false, 'message' => 'Server Key belum diisi.'];
+        }
+
+        try {
+            $json = $this->request()
+                ->get('/v2/MB-CEK-'.bin2hex(random_bytes(6)).'/status')
+                ->json();
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => 'Tidak dapat menghubungi Midtrans: '.mb_substr($e->getMessage(), 0, 120)];
+        }
+
+        $code = is_array($json) ? (string) ($json['status_code'] ?? '') : '';
+
+        return match ($code) {
+            '404' => ['ok' => true, 'message' => 'Server Key diterima Midtrans (mode '.PaymentSettings::midtransMode().').'],
+            '401' => ['ok' => false, 'message' => 'Server Key ditolak Midtrans. Periksa kunci dan mode.'],
+            default => ['ok' => false, 'message' => 'Respons tak terduga dari Midtrans (kode '.($code !== '' ? $code : '-').').'],
+        };
+    }
+
     private function request(): PendingRequest
     {
         return Http::baseUrl($this->baseUrl())
@@ -137,18 +167,18 @@ class MidtransClient
     private function ensureConfigured(): void
     {
         if (! $this->configured()) {
-            throw new MidtransException('Server Key Midtrans belum diisi di .env.');
+            throw new MidtransException('Server Key Midtrans belum diisi di Pengaturan > Integrasi pembayaran.');
         }
     }
 
     private function serverKey(): string
     {
-        return (string) config('midtrans.server_key');
+        return PaymentSettings::midtransServerKey();
     }
 
     private function signatureKey(): string
     {
-        $key = (string) config('midtrans.signature_key');
+        $key = PaymentSettings::midtransSignatureKey();
 
         return $key !== '' ? $key : $this->serverKey();
     }

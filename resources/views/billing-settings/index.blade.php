@@ -655,6 +655,95 @@
             }
         })();
         </script>
+        @php($pay = \App\Services\PaymentSettings::summary())
+        <details class="settings-section settings-menu" {{ $errors->hasAny(['payment_gateway', 'midtrans_mode', 'midtrans_server_key', 'midtrans_signature_key']) ? 'open' : '' }} aria-labelledby="payments-heading">
+            <summary class="settings-menu-summary">
+                <div class="settings-section-heading">
+                <span class="settings-number" aria-hidden="true">10</span>
+                <div>
+                    <h2 id="payments-heading">Integrasi pembayaran</h2>
+                    <p>Gateway portal pelanggan, mode, dan kunci API Midtrans.</p>
+                </div>
+                </div>
+            </summary>
+            <div class="settings-menu-body">
+
+                <form method="POST" action="{{ route('billing-settings.payments') }}" autocomplete="off">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="settings-field" style="margin-top:18px">
+                        <label for="payment-gateway">Gateway pembayaran</label>
+                        <select id="payment-gateway" name="payment_gateway" required>
+                            @foreach(\App\Services\PaymentSettings::GATEWAYS as $key => $label)
+                                <option value="{{ $key }}" @selected(old('payment_gateway', $pay['gateway']) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="settings-help">Dipakai portal pelanggan. Sumber saat ini: {{ $pay['gateway_source'] }}.</p>
+                    </div>
+
+                    <div class="settings-field" style="margin-top:18px">
+                        <label for="midtrans-mode">Mode Midtrans</label>
+                        <select id="midtrans-mode" name="midtrans_mode" required>
+                            @foreach(\App\Services\PaymentSettings::MODES as $key => $label)
+                                <option value="{{ $key }}" @selected(old('midtrans_mode', $pay['mode']) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="settings-help">Sandbox memakai kunci berawalan <code>SB-</code>. Sumber saat ini: {{ $pay['mode_source'] }}.</p>
+                    </div>
+
+                    <div class="settings-field" style="margin-top:18px">
+                        <label for="midtrans-server-key">Server Key Midtrans</label>
+                        <input id="midtrans-server-key" name="midtrans_server_key" type="password"
+                            autocomplete="new-password" maxlength="200" spellcheck="false"
+                            placeholder="Kosongkan untuk memakai kunci yang sudah ada">
+                        <p class="settings-help">
+                            Tersimpan: {{ $pay['server_hint'] ?? 'belum ada' }} (sumber: {{ $pay['server_source'] }}).
+                            Kunci tidak pernah ditampilkan ulang.
+                        </p>
+                    </div>
+
+                    <div class="settings-field" style="margin-top:18px">
+                        <label for="midtrans-signature-key">Signature Key (opsional)</label>
+                        <input id="midtrans-signature-key" name="midtrans_signature_key" type="password"
+                            autocomplete="new-password" maxlength="200" spellcheck="false"
+                            placeholder="Kosongkan untuk memakai kunci yang sudah ada">
+                        <p class="settings-help">
+                            Tersimpan: {{ $pay['signature_hint'] ?? 'belum ada' }} (sumber: {{ $pay['signature_source'] }}).
+                            Bila kosong, Server Key dipakai untuk memverifikasi notifikasi.
+                        </p>
+                    </div>
+
+                    <p class="settings-help" style="margin-top:18px">
+                        URL notifikasi pembayaran untuk dashboard Midtrans:
+                        @if($pay['webhook_url'])
+                            <code>{{ $pay['webhook_url'] }}</code>
+                        @else
+                            jalankan <code>php artisan route:list --path=webhooks</code> untuk melihatnya.
+                        @endif
+                        Perubahan gateway, mode, atau kunci ditolak selama masih ada pembayaran pelanggan yang menunggu.
+                    </p>
+
+                    <div class="settings-save-row">
+                        <p>Gateway dan mode berlaku segera setelah disimpan.</p>
+                        <div>
+                            @if($pay['has_stored'])
+                                <button class="settings-save settings-save-secondary" type="submit" name="reset" value="1" formnovalidate
+                                    onclick="return confirm('Kembalikan integrasi pembayaran ke nilai .env?')">Kembalikan ke .env</button>
+                            @endif
+                            <button class="settings-save" type="submit">Simpan integrasi</button>
+                        </div>
+                    </div>
+                </form>
+
+                <form method="POST" action="{{ route('billing-settings.payments.test') }}" style="margin-top:12px">
+                    @csrf
+                    <button class="settings-save settings-save-secondary" type="submit">Tes koneksi Midtrans</button>
+                    <p class="settings-help">Menguji kunci yang sudah tersimpan. Simpan dulu bila baru mengisi kunci.</p>
+                </form>
+            </div>
+        </details>
+
     </main>
 
     @include('partials.billing-launcher')
