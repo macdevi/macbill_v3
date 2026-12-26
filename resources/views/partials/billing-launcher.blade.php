@@ -50,6 +50,13 @@
             'icon' => 'M12 2v20 M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
         ],
         [
+            'label' => 'Permintaan',
+            'route' => 'requests.index',
+            'match' => 'requests.*',
+            'gate' => 'access-billing',
+            'icon' => 'M22 12h-6l-2 3h-4l-2-3H2 M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+        ],
+        [
             'label' => 'Router MikroTik',
             'route' => 'routers.index',
             'match' => 'routers.*',
@@ -102,6 +109,7 @@
         'Tagihan' => '#fbbf24',
         'Pengeluaran' => '#fb7185',
         'Titip Saldo' => '#4ade80',
+        'Permintaan' => '#38bdf8',
         'Pasang Baru' => '#34d399',
         'Router MikroTik' => '#fb923c',
         'OLT' => '#f472b6',

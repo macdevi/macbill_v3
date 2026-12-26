@@ -70,3 +70,60 @@ test('dua ONU untuk satu pelanggan hanya menautkan yang pertama', function () {
     expect($plan['links'])->toBe([1 => 10]);
     expect($plan['skipped']['pelanggan_terpakai'])->toBe(1);
 });
+
+test('mode pindah: ONU baru mengambil pelanggan dari ONU lama', function () {
+    $plan = (new OnuCustomerLinker)->plan(
+        [barisCocokUntukTautan(7, 'a')],
+        ['a' => [10]],
+        [3 => 10],
+        true,
+    );
+
+    expect($plan['links'])->toBe([7 => 10]);
+    expect($plan['releases'])->toBe([3]);
+});
+
+test('mode pindah: ONU yang tertaut ke pelanggan lain diganti', function () {
+    $plan = (new OnuCustomerLinker)->plan(
+        [barisCocokUntukTautan(1, 'a')],
+        ['a' => [10]],
+        [1 => 11],
+        true,
+    );
+
+    expect($plan['links'])->toBe([1 => 10]);
+    expect($plan['releases'])->toBe([1]);
+    expect($plan['skipped']['berbeda'])->toBe(0);
+});
+
+test('mode pindah: dua ONU cocok untuk satu pelanggan sama-sama dilewati', function () {
+    $plan = (new OnuCustomerLinker)->plan(
+        [barisCocokUntukTautan(1, 'a'), barisCocokUntukTautan(2, 'a')],
+        ['a' => [10]],
+        [],
+        true,
+    );
+
+    expect($plan['links'])->toBe([]);
+    expect($plan['skipped']['pelanggan_terpakai'])->toBe(2);
+});
+
+test('mode pindah: tautan lama tidak lepas bila tidak ada bukti', function () {
+    $plan = (new OnuCustomerLinker)->plan([], ['a' => [10]], [3 => 10], true);
+
+    expect($plan['links'])->toBe([]);
+    expect($plan['releases'])->toBe([]);
+});
+
+test('mode pindah: tautan yang sudah benar tidak diubah', function () {
+    $plan = (new OnuCustomerLinker)->plan(
+        [barisCocokUntukTautan(3, 'a')],
+        ['a' => [10]],
+        [3 => 10],
+        true,
+    );
+
+    expect($plan['links'])->toBe([]);
+    expect($plan['releases'])->toBe([]);
+    expect($plan['skipped']['sudah_tertaut'])->toBe(1);
+});

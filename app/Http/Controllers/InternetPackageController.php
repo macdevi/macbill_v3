@@ -8,6 +8,7 @@ use App\Models\NetworkRouter;
 use App\Services\PackageCustomerGuard;
 use App\Services\PackageRateLimit;
 use App\Services\RouterProfileReader;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -18,9 +19,58 @@ class InternetPackageController extends Controller
     public function index()
     {
         return view('packages.index', [
-            'packages' => InternetPackage::with('routers')->orderBy('name')->get(),
+            'packages' => InternetPackage::with(['routers', 'offeredRouters'])->orderBy('name')->get(),
             'routers' => NetworkRouter::orderBy('name')->get(),
         ]);
+    }
+
+    public function offered(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'offers' => ['nullable', 'array', 'max:100'],
+            'offers.*' => ['array', 'max:200'],
+            'offers.*.*' => ['integer', 'exists:internet_packages,id'],
+        ]);
+
+        $routerIds = NetworkRouter::pluck('id')->map(fn ($id) => (int) $id)->all();
+        $packages = InternetPackage::with('routers')
+            ->where('is_active', true)->get()->keyBy('id');
+
+        $wanted = [];
+
+        foreach (($data['offers'] ?? []) as $routerId => $packageIds) {
+            $routerId = (int) $routerId;
+
+            if (! in_array($routerId, $routerIds, true)) {
+                continue;
+            }
+
+            foreach ($packageIds as $packageId) {
+                $package = $packages->get((int) $packageId);
+
+                if ($package === null) {
+                    continue;
+                }
+
+                if (
+                    $package->service_type === 'static' ||
+                    $package->routers->contains('id', $routerId)
+                ) {
+                    $wanted[(int) $packageId][] = $routerId;
+                }
+            }
+        }
+
+        DB::transaction(function () use ($wanted) {
+            foreach (InternetPackage::all() as $package) {
+                $package->offeredRouters()->sync(
+                    array_values(array_unique($wanted[$package->id] ?? []))
+                );
+            }
+        });
+
+        return redirect()->route('packages.index')
+            ->with('status', 'Paket pilihan disimpan per router. Pelanggan hanya melihat paket aktif yang dipilih untuk router mereka.');
     }
 
     public function store(Request $request)

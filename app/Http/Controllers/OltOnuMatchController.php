@@ -22,6 +22,7 @@ class OltOnuMatchController extends Controller
 
         $onus = OltOnu::query()
             ->where('olt_id', $olt->id)
+            ->where('status_code', OltOnu::STATUS_ONLINE)
             ->orderBy('pon_port')
             ->orderBy('onu_number')
             ->get();

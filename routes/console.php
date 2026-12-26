@@ -13,8 +13,17 @@ Schedule::command('billing:generate-invoices --commit')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
 
+Schedule::command('billing:apply-package-changes')
+    ->dailyAt('00:05')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
+
 Schedule::command('olt:sync')
     ->everyMinute()
+    ->withoutOverlapping(5);
+
+Schedule::command('olt:link')
+    ->everyTwoMinutes()
     ->withoutOverlapping(5);
 
 Schedule::command('isolation:reconcile')
@@ -24,3 +33,19 @@ Schedule::command('isolation:reconcile')
 Schedule::command('isolation:sync --commit')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('tripay:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
+
+Schedule::command('midtrans:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
+
+Schedule::command('services:check')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
+
+Schedule::command('usage:collect')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(25);

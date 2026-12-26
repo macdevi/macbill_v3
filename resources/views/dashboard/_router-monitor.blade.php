@@ -46,6 +46,8 @@
         &middot; Uptime <span data-monitor="uptime">&mdash;</span>
     </div>
 
+    @include('dashboard._service-status')
+
     <div class="tf-foot">
         <span data-monitor="note">Pembaruan otomatis setiap 3 detik</span>
         <span class="tf-live" id="tf-live"><i aria-hidden="true"></i><span id="tf-age">&mdash;</span></span>
