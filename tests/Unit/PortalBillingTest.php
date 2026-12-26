@@ -164,7 +164,6 @@ test('pelanggan membuat pembayaran QRIS dan diarahkan ke halamannya', function (
     $this->ledgerInvoice($this->customer, 150000);
 
     $response = ($this->as)()->post(route('portal.pay.store'), [
-        'kind' => 'payment',
         'amount' => 'Rp 100.000',
         'channel' => 'QRIS2',
     ]);
@@ -189,10 +188,10 @@ test('pembayaran minimarket menampilkan kode bayar', function () {
     $this->ledgerInvoice($this->customer, 150000);
 
     // permintaan pertama dipakai agar penghitung respons palsu mencapai 2
-    ($this->as)()->post(route('portal.pay.store'), ['kind' => 'payment', 'amount' => '50000', 'channel' => 'QRIS2']);
+    ($this->as)()->post(route('portal.pay.store'), ['amount' => '50000', 'channel' => 'QRIS2']);
     TripayPayment::query()->update(['status' => 'expired', 'open_customer_id' => null]);
 
-    ($this->as)()->post(route('portal.pay.store'), ['kind' => 'payment', 'amount' => '60000', 'channel' => 'ALFAMART']);
+    ($this->as)()->post(route('portal.pay.store'), ['amount' => '60000', 'channel' => 'ALFAMART']);
 
     $payment = TripayPayment::where('method_code', 'ALFAMART')->firstOrFail();
 
@@ -201,25 +200,47 @@ test('pembayaran minimarket menampilkan kode bayar', function () {
         ->assertSee('ALFA123456');
 });
 
-test('nominal melebihi sisa tagihan ditolak dengan pesan', function () {
-    Http::fake();
+test('nominal melebihi sisa tagihan diterima dan tetap berjenis payment', function () {
+    ($this->fakeTripay)();
     $this->ledgerInvoice($this->customer, 150000);
 
     ($this->as)()->post(route('portal.pay.store'), [
-        'kind' => 'payment',
         'amount' => '200000',
         'channel' => 'QRIS2',
-    ])->assertSessionHasErrors('payment');
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
-    expect(TripayPayment::count())->toBe(0);
-    Http::assertNothingSent();
+    $payment = TripayPayment::firstOrFail();
+
+    expect($payment->kind)->toBe('payment')
+        ->and($payment->amount)->toBe(200000);
+});
+
+test('jenis pembayaran ditentukan server, bukan kiriman pengguna', function () {
+    ($this->fakeTripay)();
+    $this->ledgerInvoice($this->customer, 150000);
+
+    ($this->as)()->post(route('portal.pay.store'), [
+        'kind' => 'deposit',
+        'amount' => '50000',
+        'channel' => 'QRIS2',
+    ])->assertRedirect();
+
+    expect(TripayPayment::firstOrFail()->kind)->toBe('payment');
+});
+
+test('form bayar tidak menampilkan pilihan jenis pembayaran', function () {
+    $this->ledgerInvoice($this->customer, 150000);
+
+    ($this->as)()->get(route('portal.pay'))
+        ->assertOk()
+        ->assertDontSee('Jenis pembayaran')
+        ->assertDontSee('Titip saldo (dipakai');
 });
 
 test('titip saldo dari portal tanpa invoice', function () {
     ($this->fakeTripay)();
 
     ($this->as)()->post(route('portal.pay.store'), [
-        'kind' => 'deposit',
         'amount' => '50000',
         'channel' => 'QRIS2',
     ])->assertRedirect();
@@ -232,7 +253,6 @@ test('metode pembayaran di luar daftar ditolak', function () {
     $this->ledgerInvoice($this->customer, 150000);
 
     ($this->as)()->post(route('portal.pay.store'), [
-        'kind' => 'payment',
         'amount' => '50000',
         'channel' => 'BCAVA',
     ])->assertSessionHasErrors('channel');
@@ -292,7 +312,6 @@ test('pelanggan yang layanannya dihentikan tidak bisa membuat pembayaran', funct
     DB::table('customers')->where('id', $this->customer->id)->update(['service_status' => 'stopped']);
 
     ($this->as)()->post(route('portal.pay.store'), [
-        'kind' => 'payment',
         'amount' => '50000',
         'channel' => 'QRIS2',
     ])->assertRedirect(route('login'));

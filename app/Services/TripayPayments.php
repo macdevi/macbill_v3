@@ -96,10 +96,6 @@ class TripayPayments
                     $this->fail('Tidak ada tagihan terbuka. Gunakan Titip Saldo.');
                 }
 
-                if ($amount > $outstanding) {
-                    $this->fail('Nominal melebihi sisa tagihan. Gunakan Titip Saldo untuk kelebihannya.');
-                }
-
                 $openIds = array_map('intval', $open->modelKeys());
 
                 if (array_diff($priority, $openIds)) {
