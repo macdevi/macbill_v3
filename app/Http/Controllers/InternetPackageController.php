@@ -8,6 +8,7 @@ use App\Models\NetworkRouter;
 use App\Services\PackageCustomerGuard;
 use App\Services\PackageRateLimit;
 use App\Services\RouterProfileReader;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,7 +24,7 @@ class InternetPackageController extends Controller
         ]);
     }
 
-    public function offered(Request $request)
+    public function offered(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'offers' => ['nullable', 'array', 'max:100'],

@@ -32,6 +32,7 @@ class InternetPackage extends Model
         )->withPivot('normal_profile');
     }
 
+    /** @return BelongsToMany<NetworkRouter, $this> */
     public function offeredRouters(): BelongsToMany
     {
         return $this->belongsToMany(
