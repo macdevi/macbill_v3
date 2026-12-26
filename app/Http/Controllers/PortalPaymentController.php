@@ -56,7 +56,6 @@ class PortalPaymentController extends Controller
         ]);
 
         $data = $request->validate([
-            'kind' => ['required', Rule::in(['payment', 'deposit'])],
             'amount' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'channel' => ['required', Rule::in(array_keys($payments->channels()))],
             'priority_id' => ['nullable', 'integer'],
@@ -68,13 +67,20 @@ class PortalPaymentController extends Controller
             'channel.in' => 'Metode pembayaran tidak tersedia.',
         ]);
 
-        $priority = $data['kind'] === 'payment' && ! empty($data['priority_id'])
+        $outstanding = (int) Invoice::where('customer_id', $customer->id)
+            ->whereIn('status', ['unpaid', 'partial'])
+            ->get()
+            ->sum(fn (Invoice $invoice) => (int) $invoice->total - (int) $invoice->paid_amount);
+
+        $kind = $outstanding > 0 ? 'payment' : 'deposit';
+
+        $priority = $kind === 'payment' && ! empty($data['priority_id'])
             ? [(int) $data['priority_id']]
             : [];
 
         $payment = $payments->create(
             $customer,
-            $data['kind'],
+            $kind,
             (int) $data['amount'],
             $data['channel'],
             $priority
