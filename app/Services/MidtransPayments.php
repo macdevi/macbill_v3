@@ -30,7 +30,11 @@ class MidtransPayments extends TripayPayments
     {
         $channels = config('midtrans.channels');
 
-        return is_array($channels) ? $channels : [];
+        if (! is_array($channels)) {
+            return [];
+        }
+
+        return array_filter($channels, fn ($channel) => (bool) ($channel['enabled'] ?? true));
     }
 
     /**
@@ -83,6 +87,24 @@ class MidtransPayments extends TripayPayments
     protected function gateway(): string
     {
         return 'midtrans';
+    }
+
+    protected function canCancelRemotely(): bool
+    {
+        return true;
+    }
+
+    protected function remoteCancel(TripayPayment $row): void
+    {
+        $order = (string) $row->merchant_ref;
+
+        try {
+            $this->midtrans->cancel($order);
+        } catch (\Throwable $e) {
+            report($e);
+
+            $this->midtrans->expire($order);
+        }
     }
 
     /**

@@ -4,43 +4,69 @@
 
 @php
     $brands = [
-        'QRIS' => ['#d62027', 'QRIS'],
-        'ALFAMART' => ['#e30613', 'ALFA'],
-        'INDOMARET' => ['#0054a6', 'INDO'],
-        'BCA_VA' => ['#0060af', 'BCA'],
-        'BNI_VA' => ['#f26f21', 'BNI'],
-        'BRI_VA' => ['#00529c', 'BRI'],
+        'QRIS' => ['#d62027', 'QRIS', 'qris'],
+        'QRIS2' => ['#d62027', 'QRIS', 'qris'],
+        'ALFAMART' => ['#e30613', 'ALFA', 'alfamart'],
+        'INDOMARET' => ['#0054a6', 'INDO', 'indomaret'],
+        'BCA_VA' => ['#0060af', 'BCA', 'bca'],
+        'BNI_VA' => ['#f26f21', 'BNI', 'bni'],
+        'BRI_VA' => ['#00529c', 'BRI', 'bri'],
     ];
     $selected = old('channel', array_key_first($channels));
     if (! array_key_exists($selected, $channels)) {
         $selected = array_key_first($channels);
     }
     $initialAmount = old('amount', $outstanding > 0 ? number_format($outstanding, 0, ',', '.') : '');
+    $rp = fn ($n) => 'Rp'.number_format((int) $n, 0, ',', '.');
+    $feeLabel = function (array $c): string {
+        if (! array_key_exists('fee_percent', $c) && ! array_key_exists('fee_flat', $c)) {
+            return 'Biaya admin ditampilkan sebelum bayar';
+        }
+        $p = (float) ($c['fee_percent'] ?? 0);
+        $f = (int) ($c['fee_flat'] ?? 0);
+        $parts = [];
+        if ($p > 0) {
+            $parts[] = rtrim(rtrim(number_format($p, 2, ',', ''), '0'), ',').'%';
+        }
+        if ($f > 0) {
+            $parts[] = 'Rp'.number_format($f, 0, ',', '.');
+        }
+
+        return $parts ? 'Biaya admin '.implode(' + ', $parts) : 'Tanpa biaya admin';
+    };
 @endphp
 
 @push('head')
 <style>
-    .py-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
-    .py-sum div{padding:12px 14px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-bg)}
-    .py-sum span{display:block;font-size:12px;color:var(--ui-muted)}
-    .py-sum strong{display:block;margin-top:4px;font-size:18px}
+    .py-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 0 16px}
+    .py-top .py-lbl{font-size:13px;color:var(--ui-muted)}
+    .py-top .py-big{font-size:32px;font-weight:800;line-height:1.1}
+    .py-saldo{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(124,58,237,.1);color:#6d28d9;white-space:nowrap}
     .py-money{position:relative}
-    .py-money b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--ui-muted)}
-    .py-money .pt-field{padding-left:44px;font-size:18px;font-weight:700}
+    .py-money b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--ui-muted)}
+    .py-money .pt-field{padding-left:46px;font-size:22px;font-weight:800}
+    .py-chip{margin-top:8px;padding:6px 12px;border:1px solid var(--ui-line-strong);border-radius:99px;background:none;color:var(--ui-text);font:inherit;font-size:13px;cursor:pointer}
     .py-hint{margin:8px 0 0;font-size:13px;line-height:1.5}
-    .py-dd{position:relative}
-    .py-dd-btn{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--ui-line-strong);border-radius:10px;background:var(--ui-input);color:var(--ui-text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
-    .py-dd-btn .py-name{flex:1;min-width:0}
-    .py-dd-btn .py-name small,.py-opt .py-name small{display:block;font-size:12px;color:var(--ui-muted)}
-    .py-caret{flex:none;width:18px;height:18px;stroke:var(--ui-muted);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-    .py-dd.open .py-caret{transform:rotate(180deg)}
-    .py-list{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);max-height:320px;overflow-y:auto;margin:0;padding:6px;list-style:none;border:1px solid var(--ui-line-strong);border-radius:12px;background:var(--ui-surface);box-shadow:0 10px 28px rgba(36,26,58,.18)}
-    .py-list[hidden]{display:none}
-    .py-opt{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:0;border-radius:8px;background:none;color:var(--ui-text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
-    .py-opt:hover,.py-opt.on{background:rgba(124,58,237,.09)}
-    .py-opt .py-name{flex:1;min-width:0}
-    .py-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:46px;height:30px;border-radius:7px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}
-    .py-go{width:100%;margin-top:18px;text-align:center;font-size:16px}
+    .py-sec{margin:20px 0 8px;font-size:14px;font-weight:700}
+    .py-ch{display:block;position:relative;margin-bottom:8px;cursor:pointer}
+    .py-ch input{position:absolute;opacity:0;pointer-events:none}
+    .py-card{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid var(--ui-line);border-radius:14px;background:var(--ui-surface);transition:border-color .12s,background .12s}
+    .py-ch input:checked + .py-card{border-color:#7c3aed;background:rgba(124,58,237,.06)}
+    .py-ch input:focus-visible + .py-card{outline:3px solid rgba(124,58,237,.35)}
+    .py-logo{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:38px;border-radius:8px;background:#fff;border:1px solid #e5e7eb;overflow:hidden}
+    .py-logo img{max-width:54px;max-height:26px;object-fit:contain}
+    .py-logo i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#fff;font-style:normal;font-size:11px;font-weight:800}
+    .py-name{flex:1;min-width:0;font-weight:600;font-size:15px}
+    .py-name small{display:block;margin-top:2px;font-weight:400;font-size:12px;color:var(--ui-muted)}
+    .py-tick{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ui-line-strong);position:relative}
+    .py-ch input:checked + .py-card .py-tick{border-color:#7c3aed;background:#7c3aed}
+    .py-ch input:checked + .py-card .py-tick:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+    .py-total{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(124,58,237,.08);font-size:14px;text-align:center}
+    .py-total.bad{background:rgba(220,38,38,.1);color:#b91c1c}
+    .py-total[hidden]{display:none}
+    .py-go{width:100%;margin-top:14px;text-align:center;font-size:17px;padding:14px}
+    .py-more{margin-top:16px;font-size:14px}
+    .py-more summary{cursor:pointer;color:var(--ui-muted)}
 </style>
 @endpush
 
@@ -52,115 +78,118 @@
         </div>
     @endif
 
-    <section class="pt-card">
-        <h2>Bayar</h2>
+    @if (session('pay_notice'))
+        <div class="pt-alert">{{ session('pay_notice') }}</div>
+    @endif
 
-        <div class="py-sum">
-            <div><span>Sisa tagihan</span><strong>Rp{{ number_format($outstanding, 0, ',', '.') }}</strong></div>
-            <div><span>Saldo titip</span><strong>Rp{{ number_format($balance, 0, ',', '.') }}</strong></div>
+    <section class="pt-card">
+        <div class="py-top">
+            <div>
+                <div class="py-lbl">Sisa tagihan</div>
+                <div class="py-big">{{ $rp($outstanding) }}</div>
+            </div>
+            <span class="py-saldo">Saldo titip {{ $rp($balance) }}</span>
         </div>
 
         <form method="POST" action="{{ route('portal.pay.store') }}">
             @csrf
 
-            @if ($open->isNotEmpty())
-                <label class="pt-label" for="priority_id">Utamakan invoice (opsional)</label>
-                <select class="pt-field" id="priority_id" name="priority_id">
-                    <option value="">Otomatis, dari yang terlama</option>
-                    @foreach ($open as $invoice)
-                        <option value="{{ $invoice->id }}" @selected((string) old('priority_id') === (string) $invoice->id)>
-                            {{ $invoice->number }} - sisa Rp{{ number_format($invoice->remaining, 0, ',', '.') }}
-                        </option>
-                    @endforeach
-                </select>
-            @endif
-
-            <label class="pt-label" for="amount">Nominal</label>
+            <label class="pt-label" for="amount">Mau bayar berapa?</label>
             <div class="py-money">
                 <b>Rp</b>
                 <input class="pt-field" id="amount" name="amount" inputmode="numeric" autocomplete="off" value="{{ $initialAmount }}" required>
             </div>
-            <p class="pt-muted py-hint">
-                @if ($outstanding > 0)
-                    Kelebihan dari tagihan otomatis masuk sebagai saldo titip dan dipakai untuk tagihan berikutnya.
-                @else
-                    Tidak ada tagihan terbuka. Pembayaran Anda masuk sebagai saldo titip dan dipakai otomatis untuk tagihan berikutnya.
-                @endif
-            </p>
+            @if ($outstanding > 0)
+                <button type="button" class="py-chip" id="py-all" data-v="{{ $outstanding }}">Bayar semua sisa tagihan</button>
+                <p class="pt-muted py-hint">Kelebihan otomatis jadi saldo titip dan dipakai untuk tagihan berikutnya.</p>
+            @else
+                <p class="pt-muted py-hint">Tidak ada tagihan. Pembayaran Anda masuk sebagai saldo titip dan dipakai otomatis untuk tagihan berikutnya.</p>
+            @endif
 
-            <label class="pt-label" id="ch-label">Metode pembayaran</label>
-            <div class="py-dd" id="ch-dd">
-                <input type="hidden" name="channel" id="ch-input" value="{{ $selected }}">
-                <button type="button" class="py-dd-btn" id="ch-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ch-label ch-btn"></button>
-                <ul class="py-list" id="ch-list" role="listbox" hidden>
-                    @foreach ($channels as $code => $channel)
-                        @php
-                            $brand = $brands[$code] ?? ['#64748b', strtoupper(substr((string) $code, 0, 4))];
-                        @endphp
-                        <li role="none">
-                            <button type="button" class="py-opt {{ $code === $selected ? 'on' : '' }}" role="option" data-code="{{ $code }}" aria-selected="{{ $code === $selected ? 'true' : 'false' }}">
-                                <span class="py-ico" style="background:{{ $brand[0] }}">{{ $brand[1] }}</span>
-                                <span class="py-name">
-                                    {{ $channel['label'] }}
-                                    <small>Rp{{ number_format((int) $channel['min'], 0, ',', '.') }} - Rp{{ number_format((int) $channel['max'], 0, ',', '.') }}</small>
-                                </span>
-                            </button>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            <p class="pt-muted py-hint">Biaya layanan pembayaran ditambahkan oleh gateway dan ditampilkan sebelum Anda membayar.</p>
+            @if ($open->isNotEmpty())
+                <details class="py-more">
+                    <summary>Pilih tagihan tertentu (opsional)</summary>
+                    <select class="pt-field" id="priority_id" name="priority_id" style="margin-top:8px">
+                        <option value="">Otomatis, dari yang terlama</option>
+                        @foreach ($open as $invoice)
+                            <option value="{{ $invoice->id }}" @selected((string) old('priority_id') === (string) $invoice->id)>
+                                {{ $invoice->number }} - sisa {{ $rp($invoice->remaining) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </details>
+            @endif
 
-            <button type="submit" class="pt-btn py-go">Bayar</button>
+            <div class="py-sec">Bayar lewat</div>
+            @foreach ($channels as $code => $channel)
+                @php
+                    $brand = $brands[$code] ?? ['#64748b', strtoupper(substr((string) $code, 0, 4)), null];
+                    $logo = $brand[2] && file_exists(public_path('images/pay/'.$brand[2].'.svg')) ? $brand[2] : null;
+                @endphp
+                <label class="py-ch">
+                    <input type="radio" name="channel" value="{{ $code }}"
+                        data-min="{{ (int) $channel['min'] }}" data-max="{{ (int) $channel['max'] }}"
+                        @if (array_key_exists('fee_percent', $channel) || array_key_exists('fee_flat', $channel))
+                            data-percent="{{ (float) ($channel['fee_percent'] ?? 0) }}" data-flat="{{ (int) ($channel['fee_flat'] ?? 0) }}"
+                        @endif
+                        @checked($code === $selected)>
+                    <span class="py-card">
+                        <span class="py-logo">
+                            @if ($logo)
+                                <img src="{{ asset('images/pay/'.$logo.'.svg') }}" alt="{{ $channel['label'] }}" loading="lazy">
+                            @else
+                                <i style="background:{{ $brand[0] }}">{{ $brand[1] }}</i>
+                            @endif
+                        </span>
+                        <span class="py-name">{{ $channel['label'] }}<small>{{ $feeLabel($channel) }}</small></span>
+                        <span class="py-tick"></span>
+                    </span>
+                </label>
+            @endforeach
+
+            <div class="py-total" id="py-total" hidden role="status"></div>
+
+            <button type="submit" class="pt-btn py-go">Lanjut bayar</button>
         </form>
     </section>
 
     <script>
         (function () {
-            var dd = document.getElementById('ch-dd');
-            var btn = document.getElementById('ch-btn');
-            var list = document.getElementById('ch-list');
-            var input = document.getElementById('ch-input');
             var amount = document.getElementById('amount');
-            var caret = '<svg class="py-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            var box = document.getElementById('py-total');
+            var all = document.getElementById('py-all');
 
-            function show(opt) {
-                btn.innerHTML = opt.innerHTML + caret;
-                list.querySelectorAll('.py-opt').forEach(function (o) {
-                    var on = o === opt;
-                    o.classList.toggle('on', on);
-                    o.setAttribute('aria-selected', on ? 'true' : 'false');
-                });
-            }
-            function close() {
-                list.hidden = true;
-                dd.classList.remove('open');
-                btn.setAttribute('aria-expanded', 'false');
-            }
-            function open() {
-                list.hidden = false;
-                dd.classList.add('open');
-                btn.setAttribute('aria-expanded', 'true');
-            }
+            function rp(n) { return 'Rp' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+            function fmt(d) { return d === '' ? '' : d.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
-            var current = list.querySelector('.py-opt[data-code="' + input.value + '"]') || list.querySelector('.py-opt');
-            if (current) show(current);
+            function update() {
+                var a = parseInt(amount.value.replace(/\D+/g, ''), 10) || 0;
+                var c = document.querySelector('input[name=channel]:checked');
+                if (!c || !a) { box.hidden = true; return; }
 
-            btn.addEventListener('click', function () { list.hidden ? open() : close(); });
-            list.addEventListener('click', function (e) {
-                var opt = e.target.closest('.py-opt');
-                if (!opt) return;
-                input.value = opt.getAttribute('data-code');
-                show(opt);
-                close();
-            });
-            document.addEventListener('click', function (e) { if (!dd.contains(e.target)) close(); });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+                var min = +c.dataset.min, max = +c.dataset.max;
+                if (a < min || a > max) {
+                    box.className = 'py-total bad';
+                    box.textContent = a < min ? 'Minimal ' + rp(min) + ' untuk metode ini.' : 'Maksimal ' + rp(max) + ' untuk metode ini.';
+                    box.hidden = false;
+                    return;
+                }
+                if (c.dataset.percent === undefined) { box.hidden = true; return; }
+
+                var p = parseFloat(c.dataset.percent) || 0, f = parseInt(c.dataset.flat, 10) || 0;
+                var fee = Math.max(Math.ceil((a + f) / (1 - p / 100)) - a, 0);
+                box.className = 'py-total';
+                box.innerHTML = 'Biaya admin <b>' + rp(fee) + '</b> &middot; Total bayar <b>' + rp(a + fee) + '</b>';
+                box.hidden = false;
+            }
 
             amount.addEventListener('input', function () {
-                var d = amount.value.replace(/\D+/g, '');
-                amount.value = d === '' ? '' : d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                amount.value = fmt(amount.value.replace(/\D+/g, ''));
+                update();
             });
+            document.querySelectorAll('input[name=channel]').forEach(function (r) { r.addEventListener('change', update); });
+            if (all) all.addEventListener('click', function () { amount.value = fmt(String(all.dataset.v)); update(); });
+            update();
         })();
     </script>
 @endsection

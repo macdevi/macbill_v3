@@ -93,3 +93,44 @@ test('refresh tidak menyentuh pembayaran milik gateway lain', function () {
     expect($fresh->status)->toBe('pending')
         ->and(($this->statusCalls)())->toBe(0);
 });
+
+test('cancel membatalkan pembayaran di Midtrans dan membuka kunci pelanggan', function () {
+    $this->ledgerInvoice($this->payer, 150000);
+    $payment = ($this->makePayment)();
+    Http::fake(['*/cancel' => Http::response(['status_code' => '200', 'transaction_status' => 'cancel'])]);
+    ($this->fakeStatus)($payment, 'cancel');
+
+    $fresh = app(MidtransPayments::class)->cancel($payment);
+
+    expect($fresh->status)->toBe(TripayPayment::FAILED)
+        ->and($fresh->open_customer_id)->toBeNull();
+});
+
+test('cancel tidak membatalkan pembayaran yang ternyata sudah dibayar', function () {
+    $this->ledgerInvoice($this->payer, 150000);
+    $payment = ($this->makePayment)();
+    Http::fake([
+        '*/cancel' => Http::response(['status_code' => '412', 'status_message' => 'Transaction status cannot be updated.'], 412),
+        '*/expire' => Http::response(['status_code' => '412', 'status_message' => 'Transaction status cannot be updated.'], 412),
+    ]);
+    ($this->fakeStatus)($payment, 'settlement');
+
+    $fresh = app(MidtransPayments::class)->cancel($payment);
+
+    expect($fresh->status)->toBe(TripayPayment::PAID);
+});
+
+test('cancel menutup pembayaran di sistem bila gateway tidak mengonfirmasi', function () {
+    $this->ledgerInvoice($this->payer, 150000);
+    $payment = ($this->makePayment)();
+    Http::fake([
+        '*/cancel' => Http::response(['status_code' => '500'], 500),
+        '*/expire' => Http::response(['status_code' => '500'], 500),
+    ]);
+    ($this->fakeStatus)($payment, 'pending');
+
+    $fresh = app(MidtransPayments::class)->cancel($payment);
+
+    expect($fresh->status)->toBe(TripayPayment::FAILED)
+        ->and($fresh->open_customer_id)->toBeNull();
+});

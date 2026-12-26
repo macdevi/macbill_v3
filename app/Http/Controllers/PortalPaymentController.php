@@ -8,11 +8,16 @@ use App\Models\BillingSetting;
 use App\Models\Invoice;
 use App\Models\TripayPayment;
 use App\Services\BillingLedger;
+use App\Services\MidtransPayments;
 use App\Services\PaymentGateway;
 use App\Services\ReceiptText;
+use App\Services\TripayPayments;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class PortalPaymentController extends Controller
@@ -97,6 +102,8 @@ class PortalPaymentController extends Controller
             ->whereKey($id)
             ->firstOrFail();
 
+        $payment = $this->gatewayService($payment)->refresh($payment);
+
         $text = null;
 
         if ($payment->receipt_id !== null) {
@@ -123,5 +130,76 @@ class PortalPaymentController extends Controller
             'channelLabel' => $label,
             'proofUrl' => $text !== null ? PortalBillingController::proofUrl($request, $text) : null,
         ]);
+    }
+
+    public function status(Request $request, int $id): JsonResponse
+    {
+        $customer = $this->portalCustomer($request);
+
+        $payment = TripayPayment::where('customer_id', $customer->id)
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $payment = $this->gatewayService($payment)->refresh($payment);
+
+        return response()->json(['status' => $payment->status])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function qr(Request $request, int $id): Response
+    {
+        $customer = $this->portalCustomer($request);
+
+        $payment = TripayPayment::where('customer_id', $customer->id)
+            ->whereKey($id)
+            ->firstOrFail();
+
+        abort_unless($payment->status === TripayPayment::PENDING && filled($payment->qr_url), 404);
+
+        $res = Http::timeout(10)->get((string) $payment->qr_url);
+        abort_unless($res->successful(), 502);
+
+        $type = (string) $res->header('Content-Type');
+
+        return response($res->body(), 200, [
+            'Content-Type' => str_starts_with($type, 'image/') ? $type : 'image/png',
+            'Content-Disposition' => 'attachment; filename="QRIS-pembayaran-'.$payment->id.'.png"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function cancel(Request $request, int $id): RedirectResponse
+    {
+        $customer = $this->portalCustomer($request);
+
+        $payment = TripayPayment::where('customer_id', $customer->id)
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $payment = $this->gatewayService($payment)->cancel($payment);
+
+        if ($payment->status === TripayPayment::PAID) {
+            return redirect()->route('portal.payments.show', $payment->id);
+        }
+
+        $change = $request->input('next') === 'change';
+
+        $redirect = redirect()->route('portal.pay')->with(
+            'pay_notice',
+            $change
+                ? 'Pembayaran sebelumnya dibatalkan. Silakan pilih metode lain.'
+                : 'Pembayaran dibatalkan.'
+        );
+
+        return $change
+            ? $redirect->withInput(['amount' => number_format((int) $payment->amount, 0, ',', '.')])
+            : $redirect;
+    }
+
+    private function gatewayService(TripayPayment $payment): TripayPayments
+    {
+        return $payment->gateway === 'midtrans'
+            ? app(MidtransPayments::class)
+            : app(TripayPayments::class);
     }
 }
