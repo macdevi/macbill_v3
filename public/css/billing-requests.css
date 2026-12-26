@@ -37,3 +37,5 @@ body { margin: 0; background: var(--ui-bg, #f5f3ff); color: var(--ui-text, #1f29
 .rq-empty { padding: 28px 16px; text-align: center; color: var(--ui-muted, #6b7280); }
 .rq-pager { margin-top: 12px; }
 @media (min-width: 720px) { .rq-actions { grid-template-columns: 1fr 1fr; } }
+.rq-warn { color: #b91c1c; font-weight: 600; }
+.rq-note code { padding: 1px 6px; border-radius: 6px; background: rgba(124, 58, 237, .1); font-size: 12px; }

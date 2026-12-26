@@ -58,6 +58,12 @@
             $to = $item->requestedPackage;
             $diff = (int) ($to?->monthly_price ?? 0) - (int) ($from?->monthly_price ?? 0);
             $nextDate = \App\Services\CustomerPackageChange::nextEffectiveDate($customer);
+            $plan = in_array($item->status, ['pending', 'approved'], true) && $item->type === 'package_change' && $to
+                ? \App\Services\CustomerPackageChange::networkPlan($customer, $to)
+                : null;
+            $openAction = $item->status === 'approved'
+                ? \App\Models\CustomerNetworkAction::where('customer_id', $customer->id)->where('kind', 'package_change')->whereNotNull('open_customer_id')->first()
+                : null;
             $dueNow = $item->status === 'approved' && $item->effective_from !== null && $item->effective_from->lte($today);
         @endphp
         <article class="rq-card">
@@ -86,6 +92,25 @@
                         </span>
                     </span>
                 </div>
+                @if($plan)
+                    <p class="rq-note">
+                        @if($plan['error'])
+                            <span class="rq-warn">{{ $plan['error'] }}</span>
+                        @elseif($plan['switch'])
+                            Router: profil <code>{{ $plan['from'] }}</code> &rarr; <code>{{ $plan['to'] }}</code>.
+                            Sesi PPPoE aktif diputus singkat saat diterapkan (pukul 00:30 WIB).
+                        @elseif($customer->service_type === 'pppoe')
+                            Router: profil normal sama, tidak ada perubahan di router.
+                        @else
+                            IP statis: tidak ada perubahan di router.
+                        @endif
+                    </p>
+                @endif
+                @if($openAction)
+                    <p class="rq-note rq-warn">
+                        Tindakan router {{ $openAction->status === 'uncertain' ? 'belum pasti; sistem memverifikasi otomatis' : 'sedang berjalan' }}.
+                    </p>
+                @endif
             @else
                 <p class="rq-message">{{ $item->message }}</p>
             @endif
@@ -111,13 +136,18 @@
                             min="{{ $tomorrow }}" value="{{ $nextDate?->toDateString() }}" required>
                         <input class="rq-field" name="admin_note" maxlength="500" placeholder="Catatan (opsional)">
                         <button type="submit" class="rq-btn primary">Setujui</button>
-                        <span class="rq-note">Hanya mengubah data billing. Profil di MikroTik tidak diubah otomatis.</span>
+                        <span class="rq-note">Pada tanggal berlaku, billing dan profil PPPoE di router diganti bersamaan (lihat rencana di atas).</span>
                     </form>
                     <form method="POST" action="{{ route('requests.reject', $item->id) }}">
                         @csrf
                         <label class="rq-label" for="rej-{{ $item->id }}">Alasan penolakan</label>
                         <input class="rq-field" id="rej-{{ $item->id }}" name="admin_note" maxlength="500" placeholder="Terlihat oleh pelanggan">
                         <button type="submit" class="rq-btn danger">Tolak</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('requests.preview', $item->id) }}">
+                        @csrf
+                        <button type="submit" class="rq-btn">Periksa router (baca saja)</button>
                     </form>
                 </div>
             @elseif($item->status === 'pending')
@@ -134,6 +164,11 @@
                     <form method="POST" action="{{ route('requests.unschedule', $item->id) }}">
                         @csrf
                         <button type="submit" class="rq-btn danger">Batalkan jadwal</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('requests.preview', $item->id) }}">
+                        @csrf
+                        <button type="submit" class="rq-btn">Periksa router (baca saja)</button>
                     </form>
                 </div>
             @endif
