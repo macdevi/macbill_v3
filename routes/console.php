@@ -40,3 +40,7 @@ Schedule::command('midtrans:reconcile')
 Schedule::command('services:check')
     ->everyTwoMinutes()
     ->withoutOverlapping(5);
+
+Schedule::command('usage:collect')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(25);

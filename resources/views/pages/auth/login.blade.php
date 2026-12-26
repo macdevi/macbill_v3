@@ -9,6 +9,7 @@
 <head>
     @include('partials.favicon')
     <meta charset="UTF-8">
+    <meta name="facebook-domain-verification" content="cndxnywl1mlrhoqfqqi2m563wc8uni" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1425">
     <link rel="manifest" href="/manifest.webmanifest">
