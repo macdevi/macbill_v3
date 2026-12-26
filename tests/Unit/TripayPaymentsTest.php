@@ -141,16 +141,31 @@ test('pelanggan stopped atau pending tidak boleh membuat pembayaran', function (
     Http::assertNothingSent();
 });
 
-test('bayar tagihan ditolak jika tidak ada invoice atau melebihi sisa', function () {
+test('bayar tagihan ditolak jika tidak ada invoice', function () {
     Http::fake();
 
     expect(fn () => ($this->createPayment)(50000))->toThrow(ValidationException::class);
 
-    $this->ledgerInvoice($this->ledgerCustomer, 150000);
-
-    expect(fn () => ($this->createPayment)(200000))->toThrow(ValidationException::class);
-
     Http::assertNothingSent();
+    expect(TripayPayment::count())->toBe(0);
+});
+
+test('bayar melebihi sisa tagihan diterima dan kelebihannya menjadi saldo titip', function () {
+    ($this->fakeTripay)();
+    $invoice = $this->ledgerInvoice($this->ledgerCustomer, 150000);
+
+    $payment = ($this->createPayment)(200000);
+
+    expect($payment->kind)->toBe('payment')
+        ->and($payment->amount)->toBe(200000)
+        ->and($payment->status)->toBe('pending');
+
+    ($this->callback)($payment)->assertOk();
+
+    expect($invoice->fresh()->status)->toBe('paid')
+        ->and($invoice->fresh()->paid_amount)->toBe(150000)
+        ->and(app(BillingLedger::class)->balance($this->ledgerCustomer->id))->toBe(50000)
+        ->and(BillingReceipt::firstOrFail()->amount)->toBe(200000);
 });
 
 test('titip saldo boleh tanpa invoice', function () {
