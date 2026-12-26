@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\CustomerRequest;
 use App\Services\CustomerPackageChange;
 use App\Services\CustomerPackageSwitch;
 use App\Services\InvoicePeriod;
@@ -128,7 +129,7 @@ test('pelanggan IP statis: hanya billing yang berubah', function () {
     $baru = paketBuat('Statis Baru', 150000, 'static');
     $pelanggan = paketPelanggan($router, $lama, 'static');
 
-    $permintaan = App\Models\CustomerRequest::create([
+    $permintaan = CustomerRequest::create([
         'customer_id' => $pelanggan->id,
         'type' => 'package_change',
         'status' => 'approved',
