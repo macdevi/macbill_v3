@@ -15,6 +15,12 @@ class PaymentSettings
 
     public const MODES = ['sandbox' => 'Sandbox (uji coba)', 'production' => 'Produksi'];
 
+    public const FEE_GROUPS = [
+        'qris' => 'QRIS',
+        'va' => 'Virtual Account (semua bank)',
+        'minimarket' => 'Minimarket (Alfamart / Indomaret)',
+    ];
+
     private static function stored(string $column): string
     {
         try {
@@ -62,6 +68,18 @@ class PaymentSettings
         $stored = self::stored('midtrans_signature_key');
 
         return $stored !== '' ? $stored : trim((string) config('midtrans.signature_key'));
+    }
+
+    /** @return array<string, array{percent: float, flat: int}> */
+    public static function feeOverrides(): array
+    {
+        try {
+            $value = BillingSetting::query()->find(1)?->getAttribute('midtrans_fees');
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return is_array($value) ? $value : [];
     }
 
     private static function source(string $column, string $configKey): string

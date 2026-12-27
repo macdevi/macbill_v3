@@ -34,7 +34,18 @@ class MidtransPayments extends TripayPayments
             return [];
         }
 
-        return array_filter($channels, fn ($channel) => (bool) ($channel['enabled'] ?? true));
+        $fees = \App\Services\PaymentSettings::feeOverrides();
+
+        return array_map(function ($channel) use ($fees) {
+            $o = $fees[$channel['method'] ?? ''] ?? null;
+
+            if (is_array($o) && isset($o['percent'], $o['flat'])) {
+                $channel['fee_percent'] = (float) $o['percent'];
+                $channel['fee_flat'] = (int) $o['flat'];
+            }
+
+            return $channel;
+        }, array_filter($channels, fn ($channel) => (bool) ($channel['enabled'] ?? true)));
     }
 
     /**

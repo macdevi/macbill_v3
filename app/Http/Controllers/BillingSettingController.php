@@ -310,4 +310,35 @@ class BillingSettingController extends Controller
             ]);
         }
     }
+
+    public function updatePaymentFees(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'fees' => ['required', 'array'],
+            'fees.*.percent' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'fees.*.flat' => ['nullable', 'integer', 'min:0', 'max:100000'],
+        ], [
+            'fees.*.percent.max' => 'Persen biaya maksimal 20.',
+            'fees.*.flat.max' => 'Biaya tetap maksimal Rp100.000.',
+        ]);
+
+        $fees = [];
+        foreach (array_keys(\App\Services\PaymentSettings::FEE_GROUPS) as $key) {
+            $p = trim((string) $request->input("fees.$key.percent"));
+            $f = trim((string) $request->input("fees.$key.flat"));
+
+            if ($p === '' && $f === '') {
+                continue;
+            }
+
+            $fees[$key] = [
+                'percent' => (float) str_replace(',', '.', $p ?: '0'),
+                'flat' => (int) ($f ?: 0),
+            ];
+        }
+
+        \App\Models\BillingSetting::current()->forceFill(['midtrans_fees' => $fees ?: null])->save();
+
+        return back()->with('status', 'Biaya admin pembayaran diperbarui.');
+    }
 }

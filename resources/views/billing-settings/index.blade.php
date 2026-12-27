@@ -736,6 +736,32 @@
                     </div>
                 </form>
 
+@php($feeOv = \App\Services\PaymentSettings::feeOverrides())
+@php($cfgChannels = collect(config('midtrans.channels')))
+<form method="POST" action="{{ route('billing-settings.payment-fees') }}" style="margin-top:28px" autocomplete="off">
+    @csrf
+    <h3>Biaya admin pelanggan</h3>
+    <p class="settings-help">Biaya = persen dari total bayar + biaya tetap. Kosongkan kedua isian untuk memakai nilai bawaan (.env). Berlaku untuk pembayaran baru.</p>
+    @foreach(\App\Services\PaymentSettings::FEE_GROUPS as $key => $label)
+        @php($first = $cfgChannels->firstWhere('method', $key) ?? [])
+        <div class="settings-field" style="margin-top:14px">
+            <label>{{ $label }}</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <input name="fees[{{ $key }}][percent]" type="number" step="0.01" min="0" max="20"
+                    value="{{ old("fees.$key.percent", $feeOv[$key]['percent'] ?? '') }}"
+                    placeholder="Persen, bawaan {{ $first['fee_percent'] ?? 0 }}">
+                <input name="fees[{{ $key }}][flat]" type="number" step="1" min="0" max="100000"
+                    value="{{ old("fees.$key.flat", $feeOv[$key]['flat'] ?? '') }}"
+                    placeholder="Tetap Rp, bawaan {{ $first['fee_flat'] ?? 0 }}">
+            </div>
+            @error("fees.$key.percent")<p class="settings-help" style="color:#b91c1c">{{ $message }}</p>@enderror
+            @error("fees.$key.flat")<p class="settings-help" style="color:#b91c1c">{{ $message }}</p>@enderror
+        </div>
+    @endforeach
+    <button type="submit" class="btn">Simpan biaya admin</button>
+</form>
+
+
                 <form method="POST" action="{{ route('billing-settings.payments.test') }}" style="margin-top:12px">
                     @csrf
                     <button class="settings-save settings-save-secondary" type="submit">Tes koneksi Midtrans</button>
