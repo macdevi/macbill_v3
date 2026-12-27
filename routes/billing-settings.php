@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified', 'can:manage-users'])
         Route::put('/payments', [BillingSettingController::class, 'updatePayments'])
             ->middleware('throttle:10,1,billing-settings-4')
             ->name('payments');
+        Route::post('/payment-fees', [BillingSettingController::class, 'updatePaymentFees'])->name('payment-fees');
         Route::post('/payments/test', [BillingSettingController::class, 'testPayments'])
             ->middleware('throttle:6,1,billing-settings-5')
             ->name('payments.test');

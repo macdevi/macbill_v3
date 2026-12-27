@@ -26,6 +26,7 @@ class BillingSetting extends Model
             'login_screen' => 'array',
             'midtrans_server_key' => 'encrypted',
             'midtrans_signature_key' => 'encrypted',
+            'midtrans_fees' => 'array',
         ];
     }
 
