@@ -34,7 +34,7 @@ class MidtransPayments extends TripayPayments
             return [];
         }
 
-        $fees = \App\Services\PaymentSettings::feeOverrides();
+        $fees = PaymentSettings::feeOverrides();
 
         return array_map(function ($channel) use ($fees) {
             $o = $fees[$channel['method'] ?? ''] ?? null;

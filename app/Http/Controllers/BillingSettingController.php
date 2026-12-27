@@ -311,7 +311,7 @@ class BillingSettingController extends Controller
         }
     }
 
-    public function updatePaymentFees(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    public function updatePaymentFees(Request $request): RedirectResponse
     {
         $request->validate([
             'fees' => ['required', 'array'],
@@ -323,7 +323,7 @@ class BillingSettingController extends Controller
         ]);
 
         $fees = [];
-        foreach (array_keys(\App\Services\PaymentSettings::FEE_GROUPS) as $key) {
+        foreach (array_keys(PaymentSettings::FEE_GROUPS) as $key) {
             $p = trim((string) $request->input("fees.$key.percent"));
             $f = trim((string) $request->input("fees.$key.flat"));
 
@@ -337,7 +337,7 @@ class BillingSettingController extends Controller
             ];
         }
 
-        \App\Models\BillingSetting::current()->forceFill(['midtrans_fees' => $fees ?: null])->save();
+        BillingSetting::current()->forceFill(['midtrans_fees' => $fees ?: null])->save();
 
         return back()->with('status', 'Biaya admin pembayaran diperbarui.');
     }
