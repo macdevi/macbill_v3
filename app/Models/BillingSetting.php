@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\LoginScreen;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class BillingSetting extends Model
@@ -28,6 +30,27 @@ class BillingSetting extends Model
             'midtrans_signature_key' => 'encrypted',
             'midtrans_fees' => 'array',
         ];
+    }
+
+    /**
+     * Menyimpan login_screen dari form lama tidak boleh menghapus opsi tambahan.
+     *
+     * @return Attribute<mixed, mixed>
+     */
+    protected function loginScreen(): Attribute
+    {
+        return Attribute::make(
+            set: function ($value, array $attributes) {
+                if (! is_array($value)) {
+                    return $value === null ? null : json_encode($value);
+                }
+
+                $old = json_decode((string) ($attributes['login_screen'] ?? ''), true);
+                $extras = is_array($old) ? array_intersect_key($old, array_flip(LoginScreen::EXTRA_KEYS)) : [];
+
+                return json_encode(array_merge($extras, $value), JSON_UNESCAPED_UNICODE);
+            }
+        );
     }
 
     public static function current(): self

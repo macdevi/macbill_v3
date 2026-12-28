@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BillingSettingController;
+use App\Http\Controllers\LoginScreenExtraController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'can:manage-users'])
@@ -11,7 +12,7 @@ Route::middleware(['auth', 'verified', 'can:manage-users'])
         Route::put('/', [BillingSettingController::class, 'update'])
             ->middleware('throttle:20,1,billing-settings-1')
             ->name('update');
-        Route::put('/login-screen', [BillingSettingController::class, 'updateLoginScreen'])
+        Route::put('/login-screen', [LoginScreenExtraController::class, 'update'])
             ->middleware('throttle:20,1,billing-settings-2')
             ->name('login-screen');
         Route::put('/favicon', [BillingSettingController::class, 'updateFavicon'])

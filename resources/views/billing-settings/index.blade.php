@@ -417,19 +417,20 @@
         </form>
 
         @php($loginForm = \App\Services\LoginScreen::raw($settings->getAttribute('login_screen')))
-        <form method="POST" action="{{ route('billing-settings.login-screen') }}" id="login-screen-form"
+        @php($loginLogoUrl = \App\Services\LoginLogo::url())
+        <form method="POST" action="{{ route('billing-settings.login-screen') }}" id="login-screen-form" enctype="multipart/form-data"
             data-name="{{ $settings->business_name }}"
             data-slug="{{ \Illuminate\Support\Str::slug((string) $settings->business_name) ?: 'macbilling' }}">
             @csrf
             @method('PUT')
 
-            <details class="settings-section settings-menu" {{ $errors->hasAny(['login_headline', 'login_tagline', 'login_points', 'login_form_title', 'login_message', 'login_accent']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
+            <details class="settings-section settings-menu" {{ $errors->hasAny(['login_headline', 'login_tagline', 'login_points', 'login_form_title', 'login_message', 'login_accent', 'theme', 'login_label', 'login_placeholder', 'footer', 'help_text', 'help_whatsapp', 'show_art', 'accent_hex', 'logo']) ? 'open' : '' }} aria-labelledby="login-screen-heading">
                 <summary class="settings-menu-summary">
                     <div class="settings-section-heading">
                     <span class="settings-number" aria-hidden="true">09</span>
                     <div>
                         <h2 id="login-screen-heading">Tampilan login</h2>
-                        <p>Teks dan warna aksen pada halaman masuk.</p>
+                        <p>Logo, teks, tema, warna, footer, dan bantuan pada halaman masuk.</p>
                     </div>
                     </div>
                 </summary>
@@ -442,6 +443,26 @@
                     @endforeach
                     . Nama usaha diubah di <strong>Profil usaha</strong> di bagian atasnya.
                 </p>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-logo">Logo</label>
+                    <p style="display:flex;align-items:center;gap:10px;margin:0 0 8px">
+                        @if($loginLogoUrl)
+                            <img src="{{ $loginLogoUrl }}" alt="" style="max-height:48px;max-width:160px;object-fit:contain">
+                            <span class="settings-help" style="margin:0">Logo kustom</span>
+                        @else
+                            <span class="settings-help" style="margin:0">Ikon bawaan</span>
+                        @endif
+                    </p>
+                    <input id="login-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                    <p class="settings-help">PNG, JPG, atau WebP, minimal 32 x 32 piksel, maksimal 1 MB. SVG tidak diizinkan. Kosongkan jika tidak ingin mengganti logo. Logo tampil di kotak 42 piksel di kiri atas halaman login.</p>
+                    @if($loginLogoUrl)
+                        <input type="hidden" name="remove_logo" value="0">
+                        <label style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                            <input type="checkbox" name="remove_logo" value="1"> Hapus logo dan pakai ikon bawaan
+                        </label>
+                    @endif
+                </div>
 
                 <div class="settings-field" style="margin-top:18px">
                     <label for="login-headline">Judul utama</label>
@@ -475,6 +496,18 @@
                 </div>
 
                 <div class="settings-field" style="margin-top:18px">
+                    <label for="login-label">Label isian login</label>
+                    <input id="login-label" name="login_label" required maxlength="60"
+                        value="{{ old('login_label', $loginForm['login_label']) }}">
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-placeholder">Placeholder isian login</label>
+                    <input id="login-placeholder" name="login_placeholder" required maxlength="80"
+                        value="{{ old('login_placeholder', $loginForm['login_placeholder']) }}">
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
                     <label for="login-accent">Warna aksen</label>
                     <select id="login-accent" name="login_accent" required>
                         @foreach(\App\Services\LoginScreen::ACCENTS as $key => $accent)
@@ -482,6 +515,50 @@
                         @endforeach
                     </select>
                     <p class="settings-help">Mengubah warna tombol, fokus isian, dan latar panel kiri, di mode terang maupun gelap.</p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-hex">Warna aksen bebas (opsional)</label>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <input type="color" id="login-hex-color" value="{{ old('accent_hex', $loginForm['accent_hex']) ?: '#0f766e' }}" aria-label="Pilih warna" style="width:48px;height:38px;padding:2px">
+                        <input id="login-hex" name="accent_hex" maxlength="7" placeholder="#0f766e" value="{{ old('accent_hex', $loginForm['accent_hex']) }}" style="max-width:140px">
+                    </div>
+                    <p class="settings-help">Format #RRGGBB. Jika diisi, warna ini menggantikan preset di atas. Kosongkan untuk memakai preset. Warna yang terlalu terang untuk tombol berteks putih (kontras di bawah 4,5:1) ditolak.</p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-theme">Tema bawaan</label>
+                    <select id="login-theme" name="theme" required>
+                        @foreach(\App\Services\LoginScreen::THEMES as $key => $label)
+                            <option value="{{ $key }}" @selected(old('theme', $loginForm['theme']) === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="settings-help">Berlaku untuk pengunjung yang belum memilih tema. Pilihan yang tersimpan di browser tetap diutamakan.</p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-footer">Teks footer</label>
+                    <input id="login-footer" name="footer" maxlength="120" value="{{ old('footer', $loginForm['footer']) }}">
+                    <p class="settings-help">Kosongkan untuk memakai bawaan: © tahun dan nama usaha.</p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-wa">Nomor WhatsApp bantuan</label>
+                    <input id="login-wa" name="help_whatsapp" maxlength="20" inputmode="tel" placeholder="0812xxxxxxx" value="{{ old('help_whatsapp', $loginForm['help_whatsapp']) }}">
+                    <p class="settings-help">Kosongkan untuk menyembunyikan tautan bantuan di halaman login.</p>
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <label for="login-help">Teks tautan bantuan</label>
+                    <input id="login-help" name="help_text" maxlength="60" value="{{ old('help_text', $loginForm['help_text']) }}">
+                </div>
+
+                <div class="settings-field" style="margin-top:18px">
+                    <input type="hidden" name="show_art" value="0">
+                    <label style="display:flex;gap:8px;align-items:center">
+                        <input type="checkbox" name="show_art" value="1" @checked((string) old('show_art', (int) $loginForm['show_art']) === '1')>
+                        Tampilkan ilustrasi jaringan dan gelombang
+                    </label>
                 </div>
 
                 <p class="settings-help" style="margin-top:18px">Pratinjau (mengikuti tema yang sedang dipakai):</p>
@@ -540,8 +617,11 @@
             var f = document.getElementById('login-screen-form');
             if (!f) return;
             var ACC = @json(\App\Services\LoginScreen::ACCENTS);
+            var HEX = /^#[0-9a-fA-F]{6}$/;
             var pv = document.getElementById('login-preview');
             var name = f.dataset.name, slug = f.dataset.slug;
+            var colorIn = document.getElementById('login-hex-color');
+            var hexIn = document.getElementById('login-hex');
             function sub(t) { return t.replace(/\{nama\}/g, name).replace(/\{slug\}/g, slug); }
             function val(n) { return f.elements[n].value; }
             function esc(t) {
@@ -549,10 +629,19 @@
             }
             function render() {
                 var mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-                var p = (ACC[val('login_accent')] || ACC.teal)[mode];
-                pv.style.setProperty('--pv-accent', p[0]);
-                pv.style.setProperty('--pv-primary', p[1]);
-                pv.style.setProperty('--pv-art', 'radial-gradient(ellipse at 45% 42%,' + p[4] + ' 0%,' + p[5] + ' 48%,' + p[6] + ' 90%)');
+                var hex = val('accent_hex');
+                if (HEX.test(hex)) {
+                    pv.style.setProperty('--pv-accent', mode === 'dark' ? 'color-mix(in srgb, ' + hex + ' 45%, #fff)' : hex);
+                    pv.style.setProperty('--pv-primary', hex);
+                    pv.style.setProperty('--pv-art', mode === 'dark'
+                        ? 'radial-gradient(ellipse at 45% 42%, color-mix(in srgb, ' + hex + ' 30%, #0b1a2c) 0%, #0b1a2c 48%, #091321 90%)'
+                        : 'radial-gradient(ellipse at 45% 42%, color-mix(in srgb, ' + hex + ' 18%, #fff) 0%, color-mix(in srgb, ' + hex + ' 10%, #fff) 48%, #f1f6fb 90%)');
+                } else {
+                    var p = (ACC[val('login_accent')] || ACC.teal)[mode];
+                    pv.style.setProperty('--pv-accent', p[0]);
+                    pv.style.setProperty('--pv-primary', p[1]);
+                    pv.style.setProperty('--pv-art', 'radial-gradient(ellipse at 45% 42%,' + p[4] + ' 0%,' + p[5] + ' 48%,' + p[6] + ' 90%)');
+                }
                 document.getElementById('pv-name').textContent = name;
                 document.getElementById('pv-head').innerHTML = esc(sub(val('login_headline'))).replace(/\*(.+?)\*/g, '<b>$1</b>');
                 document.getElementById('pv-tag').textContent = sub(val('login_tagline'));
@@ -568,6 +657,10 @@
                         list.appendChild(li);
                     });
             }
+            colorIn.addEventListener('input', function () { hexIn.value = colorIn.value; });
+            hexIn.addEventListener('input', function () {
+                if (HEX.test(hexIn.value)) { colorIn.value = hexIn.value; }
+            });
             f.addEventListener('input', render);
             f.addEventListener('change', render);
             f.addEventListener('invalid', function (event) {
