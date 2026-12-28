@@ -45,6 +45,11 @@ class LoginScreenExtraController extends Controller
             'accent_hex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'remove_logo' => ['nullable', 'boolean'],
+            'logo_fit' => ['nullable', Rule::in(['contain', 'cover'])],
+            'logo_zoom' => ['nullable', 'numeric', 'between:0.5,3'],
+            'logo_shift_x' => ['nullable', 'numeric', 'between:-50,50'],
+            'logo_shift_y' => ['nullable', 'numeric', 'between:-50,50'],
+            'logo_bg' => ['nullable', Rule::in(['transparent', 'white'])],
         ], [
             'login_headline.regex' => 'Judul utama harus satu baris.',
             'login_tagline.regex' => 'Tagline harus satu baris.',
@@ -61,6 +66,11 @@ class LoginScreenExtraController extends Controller
             'logo.mimes' => 'Gunakan gambar PNG, JPG, atau WebP. SVG tidak diizinkan.',
             'logo.max' => 'Ukuran logo maksimal 1 MB.',
             'logo.uploaded' => 'Unggahan gagal. Pastikan ukuran logo maksimal 1 MB.',
+            'logo_fit.in' => 'Mode logo tidak valid.',
+            'logo_zoom.between' => 'Zoom logo harus antara 0,5 dan 3.',
+            'logo_shift_x.between' => 'Geser horizontal logo harus antara -50 dan 50.',
+            'logo_shift_y.between' => 'Geser vertikal logo harus antara -50 dan 50.',
+            'logo_bg.in' => 'Latar logo tidak valid.',
         ]);
 
         $points = array_values(array_filter(
@@ -118,7 +128,14 @@ class LoginScreenExtraController extends Controller
 
         if ($logo instanceof UploadedFile) {
             try {
-                LoginLogo::store($logo);
+                LoginLogo::store(
+                    $logo,
+                    (string) $request->input('logo_fit', 'contain'),
+                    (float) $request->input('logo_zoom', 1),
+                    (float) $request->input('logo_shift_x', 0) / 100,
+                    (float) $request->input('logo_shift_y', 0) / 100,
+                    (string) $request->input('logo_bg', 'transparent'),
+                );
             } catch (RuntimeException $e) {
                 throw ValidationException::withMessages(['logo' => $e->getMessage()]);
             }
