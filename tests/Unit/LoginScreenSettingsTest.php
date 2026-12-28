@@ -121,6 +121,8 @@ test('opsi tambahan tersimpan dan tampil di halaman login', function () {
         ->and($screen['accent_hex'])->toBe('#1d4ed8')
         ->and($screen['help_url'])->not->toBeNull();
 
+    auth()->forgetGuards();
+
     $this->get(route('login'))
         ->assertOk()
         ->assertSee('Powered by')
