@@ -5,19 +5,25 @@
     $cssVersion = is_file($cssPath) ? filemtime($cssPath) : 1;
 @endphp
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="{{ $screen['theme'] === 'light' ? 'light' : 'dark' }}">
 <head>
     @include('partials.favicon')
     <meta charset="UTF-8">
     <meta name="facebook-domain-verification" content="cndxnywl1mlrhoqfqqi2m563wc8uni" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b1425">
+    <meta name="theme-color" content="{{ $screen['theme'] === 'light' ? '#f1f6fb' : '#0b1425' }}">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>Masuk | {{ $businessName }}</title>
     <script>
         try {
             var t = localStorage.getItem('billing-theme');
-            document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t : 'dark';
+            if (t !== 'light' && t !== 'dark') {
+                var d = @json($screen['theme']);
+                t = d === 'auto'
+                    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+                    : (d === 'light' ? 'light' : 'dark');
+            }
+            document.documentElement.dataset.theme = t;
         } catch (e) {}
     </script>
     <link rel="stylesheet" href="{{ asset('css/billing-theme.css') }}?v={{ $cssVersion }}">
@@ -28,7 +34,8 @@
 
         .lg-hero{position:relative;display:flex;flex-direction:column;justify-content:center;padding:56px;overflow:hidden;background:var(--ui-login-art);border-right:1px solid var(--ui-line);color:var(--ui-text)}
         .lg-brand{position:absolute;top:36px;left:56px;display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700}
-        .lg-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--ui-surface);border:1px solid var(--ui-line);color:var(--ui-accent)}
+        .lg-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--ui-surface);border:1px solid var(--ui-line);color:var(--ui-accent);overflow:hidden}
+        .lg-mark img{width:100%;height:100%;object-fit:contain;padding:4px}
         .lg-hero h1{position:relative;margin:0;max-width:520px;font-size:clamp(30px,3.8vw,48px);line-height:1.12;font-weight:700;letter-spacing:-.5px}
         .lg-hero h1 b{color:var(--ui-accent)}
         .lg-hero p.lead{position:relative;margin:18px 0 30px;max-width:460px;line-height:1.65;color:var(--ui-muted)}
@@ -66,8 +73,11 @@
         .lg-alert{margin:0 0 14px;padding:10px 12px;border:1px solid;border-left-width:4px;border-radius:10px;font-size:13px;line-height:1.5}
         .lg-alert.err{background:var(--ui-danger-bg);border-color:var(--ui-danger-line);color:var(--ui-danger)}
         .lg-alert.ok{background:var(--ui-success-bg);border-color:var(--ui-success-line);color:var(--ui-success)}
+        .lg-help{margin:18px 0 0;text-align:center;font-size:13px}
+        .lg-help a{color:var(--ui-accent);font-weight:600;text-decoration:none}
+        .lg-help a:hover{text-decoration:underline}
         .lg-foot{margin:24px 0 0;text-align:center;font-size:12px;color:var(--ui-muted)}
-        .lg-card button:focus-visible,.lg-row a:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+        .lg-card button:focus-visible,.lg-row a:focus-visible,.lg-help a:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
 
         @media(max-width:860px){
             body.billing-login{grid-template-columns:1fr}
@@ -86,15 +96,21 @@
 <section class="lg-hero" aria-label="{{ $businessName }}">
     <div class="lg-brand">
         <span class="lg-mark" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.2 15.7a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
+            @if ($screen['logo_url'])
+                <img src="{{ $screen['logo_url'] }}" alt="">
+            @else
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.2 15.7a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
+            @endif
         </span>
         <span>{{ $businessName }}</span>
     </div>
 
-    <svg class="lg-net" viewBox="0 0 340 260" aria-hidden="true">
-        <g><line class="l" x1="60" y1="50" x2="170" y2="120"/><line class="l" x1="170" y1="120" x2="280" y2="60"/><line class="l" x1="170" y1="120" x2="120" y2="220"/><line class="l" x1="170" y1="120" x2="270" y2="200"/></g>
-        <circle class="n" cx="60" cy="50" r="9"/><circle class="n" cx="170" cy="120" r="14"/><circle class="n" cx="280" cy="60" r="9"/><circle class="n" cx="120" cy="220" r="9"/><circle class="n" cx="270" cy="200" r="9"/>
-    </svg>
+    @if ($screen['show_art'])
+        <svg class="lg-net" viewBox="0 0 340 260" aria-hidden="true">
+            <g><line class="l" x1="60" y1="50" x2="170" y2="120"/><line class="l" x1="170" y1="120" x2="280" y2="60"/><line class="l" x1="170" y1="120" x2="120" y2="220"/><line class="l" x1="170" y1="120" x2="270" y2="200"/></g>
+            <circle class="n" cx="60" cy="50" r="9"/><circle class="n" cx="170" cy="120" r="14"/><circle class="n" cx="280" cy="60" r="9"/><circle class="n" cx="120" cy="220" r="9"/><circle class="n" cx="270" cy="200" r="9"/>
+        </svg>
+    @endif
 
     <h1>{!! $screen['headline_html'] !!}</h1>
     <p class="lead">{{ $screen['tagline'] }}</p>
@@ -104,7 +120,9 @@
         @endforeach
     </ul>
 
-    <svg class="lg-wave" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0,120 C200,40 400,200 600,120 C800,40 1000,160 1200,80 L1200,200 L0,200Z"/></svg>
+    @if ($screen['show_art'])
+        <svg class="lg-wave" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0,120 C200,40 400,200 600,120 C800,40 1000,160 1200,80 L1200,200 L0,200Z"/></svg>
+    @endif
 </section>
 
 <main class="lg-panel">
@@ -127,9 +145,9 @@
         <form method="POST" action="{{ route('login.store') }}" id="lgForm">
             @csrf
 
-            <label class="lg-label" for="lgLogin">Username, email, atau kode pelanggan</label>
+            <label class="lg-label" for="lgLogin">{{ $screen['login_label'] }}</label>
             <input class="lg-input" id="lgLogin" name="login" type="text" value="{{ old('login') }}"
-                   placeholder="Username, email, atau kode pelanggan (PLG-...)" autocomplete="username"
+                   placeholder="{{ $screen['login_placeholder'] }}" autocomplete="username"
                    autocapitalize="off" spellcheck="false" required autofocus
                    @if ($errors->any()) aria-invalid="true" @endif>
 
@@ -152,7 +170,17 @@
             <button type="submit" class="lg-submit" id="lgSubmit">Masuk</button>
         </form>
 
-        <p class="lg-foot">&copy; {{ date('Y') }} {{ $businessName }}</p>
+        @if ($screen['help_url'] && $screen['help_text'] !== '')
+            <p class="lg-help"><a href="{{ $screen['help_url'] }}" target="_blank" rel="noopener noreferrer">{{ $screen['help_text'] }}</a></p>
+        @endif
+
+        <p class="lg-foot">
+            @if ($screen['footer'] !== '')
+                {{ $screen['footer'] }}
+            @else
+                &copy; {{ date('Y') }} {{ $businessName }}
+            @endif
+        </p>
     </div>
 </main>
 

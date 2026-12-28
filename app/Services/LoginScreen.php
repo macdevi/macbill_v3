@@ -9,6 +9,13 @@ class LoginScreen
 {
     public const PLACEHOLDERS = ['{nama}', '{slug}'];
 
+    public const THEMES = ['dark' => 'Gelap', 'light' => 'Terang', 'auto' => 'Ikut perangkat'];
+
+    public const EXTRA_KEYS = [
+        'theme', 'footer', 'login_label', 'login_placeholder',
+        'help_whatsapp', 'help_text', 'show_art', 'accent_hex',
+    ];
+
     /**
      * Daftar nilai tiap mode: aksen, primer, primer hover, garis primer,
      * lalu tiga warna latar panel kiri.
@@ -57,6 +64,59 @@ class LoginScreen
             'form_title' => 'Masuk ke akun',
             'message' => 'Silakan login untuk melanjutkan.',
             'accent' => 'teal',
+            'theme' => 'dark',
+            'footer' => '',
+            'login_label' => 'Username, email, atau kode pelanggan',
+            'login_placeholder' => 'Username, email, atau kode pelanggan (PLG-...)',
+            'help_whatsapp' => '',
+            'help_text' => 'Butuh bantuan? Hubungi admin',
+            'show_art' => true,
+            'accent_hex' => '',
+        ];
+    }
+
+    public static function normalizeHex(mixed $value): string
+    {
+        $value = is_string($value) ? strtolower(trim($value)) : '';
+
+        return preg_match('/^#[0-9a-f]{6}$/', $value) === 1 ? $value : '';
+    }
+
+    public static function contrastWithWhite(string $hex): float
+    {
+        $weights = [0.2126, 0.7152, 0.0722];
+        $lum = 0.0;
+
+        foreach ([1, 3, 5] as $n => $i) {
+            $c = hexdec(substr($hex, $i, 2)) / 255;
+            $c = $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+            $lum += $weights[$n] * $c;
+        }
+
+        return 1.05 / ($lum + 0.05);
+    }
+
+    private static function mix(string $a, string $b, float $weight): string
+    {
+        $out = '#';
+
+        foreach ([1, 3, 5] as $i) {
+            $x = hexdec(substr($a, $i, 2));
+            $y = hexdec(substr($b, $i, 2));
+            $out .= str_pad(dechex((int) round($x * $weight + $y * (1 - $weight))), 2, '0', STR_PAD_LEFT);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function custom(string $h): array
+    {
+        return [
+            'dark' => [self::mix($h, '#ffffff', 0.45), $h, self::mix($h, '#000000', 0.78), $h, self::mix($h, '#0b1a2c', 0.3), '#0b1a2c', '#091321'],
+            'light' => [$h, $h, self::mix($h, '#000000', 0.8), $h, self::mix($h, '#ffffff', 0.18), self::mix($h, '#ffffff', 0.1), '#f1f6fb'],
         ];
     }
 
@@ -84,6 +144,21 @@ class LoginScreen
             : [];
         $merged['points'] = $points === [] ? $defaults['points'] : array_slice($points, 0, 4);
 
+        $merged['theme'] = is_string($merged['theme']) && isset(self::THEMES[$merged['theme']]) ? $merged['theme'] : 'dark';
+
+        foreach (['footer', 'login_label', 'login_placeholder', 'help_whatsapp', 'help_text'] as $key) {
+            $merged[$key] = is_string($merged[$key]) ? trim($merged[$key]) : $defaults[$key];
+        }
+
+        foreach (['login_label', 'login_placeholder'] as $key) {
+            if ($merged[$key] === '') {
+                $merged[$key] = $defaults[$key];
+            }
+        }
+
+        $merged['show_art'] = filter_var($merged['show_art'], FILTER_VALIDATE_BOOLEAN);
+        $merged['accent_hex'] = self::normalizeHex($merged['accent_hex']);
+
         return $merged;
     }
 
@@ -102,9 +177,10 @@ class LoginScreen
     /**
      * CSS penimpa variabel tema untuk halaman login.
      */
-    public static function css(string $key): string
+    public static function css(string $key, string $hex = ''): string
     {
-        $palette = self::ACCENTS[$key] ?? self::ACCENTS['teal'];
+        $hex = self::normalizeHex($hex);
+        $palette = $hex !== '' ? self::custom($hex) : (self::ACCENTS[$key] ?? self::ACCENTS['teal']);
         $out = '';
 
         foreach (['dark', 'light'] as $mode) {
@@ -142,19 +218,28 @@ class LoginScreen
         $name = $name !== '' ? $name : 'MacBilling';
         $slug = Str::slug($name) ?: 'macbilling';
         $raw = self::raw($stored);
+        $r = fn ($text) => self::render((string) $text, $name, $slug);
+
+        $phone = $raw['help_whatsapp'] !== '' ? WhatsAppMessage::phone($raw['help_whatsapp']) : null;
 
         return [
             'name' => $name,
             'slug' => $slug,
-            'headline_html' => self::headlineHtml(self::render((string) $raw['headline'], $name, $slug)),
-            'tagline' => self::render((string) $raw['tagline'], $name, $slug),
-            'points' => array_values(array_map(
-                fn ($line) => self::render((string) $line, $name, $slug),
-                (array) $raw['points']
-            )),
-            'form_title' => self::render((string) $raw['form_title'], $name, $slug),
-            'message' => self::render((string) $raw['message'], $name, $slug),
+            'headline_html' => self::headlineHtml($r($raw['headline'])),
+            'tagline' => $r($raw['tagline']),
+            'points' => array_values(array_map($r, (array) $raw['points'])),
+            'form_title' => $r($raw['form_title']),
+            'message' => $r($raw['message']),
             'accent' => (string) $raw['accent'],
+            'accent_hex' => (string) $raw['accent_hex'],
+            'theme' => (string) $raw['theme'],
+            'footer' => $r($raw['footer']),
+            'login_label' => $r($raw['login_label']),
+            'login_placeholder' => $r($raw['login_placeholder']),
+            'help_text' => $r($raw['help_text']),
+            'help_url' => $phone === null ? null : 'https://wa.me/'.$phone,
+            'show_art' => (bool) $raw['show_art'],
+            'logo_url' => LoginLogo::url(),
         ];
     }
 }
