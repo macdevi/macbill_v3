@@ -34,6 +34,8 @@ class BillingSetting extends Model
 
     /**
      * Menyimpan login_screen dari form lama tidak boleh menghapus opsi tambahan.
+     *
+     * @return Attribute<mixed, mixed>
      */
     protected function loginScreen(): Attribute
     {
