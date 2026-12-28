@@ -48,9 +48,42 @@
         .lg-wave{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:160px;color:var(--ui-accent);opacity:.12;pointer-events:none}
         @keyframes lg-dash{to{stroke-dashoffset:-48}}
 
-        .lg-card .lg-list{margin-top:22px;padding-top:18px;border-top:1px solid var(--ui-line);gap:10px}
-        .lg-card .lg-list li{font-size:14px;gap:10px;color:var(--ui-muted)}
-        .lg-card .lg-list i{width:26px;height:26px;border-radius:8px;font-size:13px}
+        .lg-panel{display:grid;place-items:center;padding:40px 24px;background:var(--ui-bg)}
+        .lg-card{width:min(390px,100%);padding:34px 30px;border:1px solid var(--ui-line);border-radius:18px;background:var(--ui-surface);box-shadow:var(--ui-shadow-card)}
+        .lg-card h2{margin:0;font-size:26px;font-weight:700}
+        .lg-sub{margin:6px 0 22px;font-size:14px;color:var(--ui-muted)}
+        .lg-card label.lg-label{display:block;margin:16px 0 6px;font-size:13px;font-weight:600;color:var(--ui-text)}
+        .lg-card input.lg-input{width:100%;padding:13px 14px;border:1px solid var(--ui-line-strong);border-radius:10px;background:var(--ui-input);color:var(--ui-text);font-size:15px;outline:0}
+        .lg-card input.lg-input[aria-invalid=true]{border-color:var(--ui-danger)}
+        .lg-field{position:relative}
+        .lg-field input.lg-input{padding-right:78px}
+        .lg-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--ui-accent);font:600 13px inherit;cursor:pointer}
+        .lg-toggle:hover{background:var(--ui-surface-hover)}
+        .lg-caps{display:none;margin-top:8px;font-size:12px;color:var(--ui-danger)}
+        .lg-caps.on{display:block}
+        .lg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 22px;font-size:13px;color:var(--ui-muted)}
+        .lg-row label{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ui-muted)}
+        .lg-row input{accent-color:var(--ui-primary)}
+        .lg-row a{color:var(--ui-accent);font-weight:600;text-decoration:none}
+        .lg-row a:hover{text-decoration:underline}
+        .lg-submit{width:100%;padding:14px;border:1px solid var(--ui-primary-line);border-radius:10px;background:var(--ui-primary);color:var(--ui-on-primary);font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 1px 0 rgb(255 255 255/12%) inset,0 2px 8px rgb(15 118 110/28%);transition:background .16s,border-color .16s,transform .16s}
+        .lg-submit:hover{background:var(--ui-primary-hover);border-color:var(--ui-accent)}
+        .lg-submit:active{transform:translateY(1px)}
+        .lg-submit:disabled{opacity:var(--ui-disabled-opacity);cursor:wait}
+        .lg-alert{margin:0 0 14px;padding:10px 12px;border:1px solid;border-left-width:4px;border-radius:10px;font-size:13px;line-height:1.5}
+        .lg-alert.err{background:var(--ui-danger-bg);border-color:var(--ui-danger-line);color:var(--ui-danger)}
+        .lg-alert.ok{background:var(--ui-success-bg);border-color:var(--ui-success-line);color:var(--ui-success)}
+        .lg-help{margin:18px 0 0;text-align:center;font-size:13px}
+        .lg-help a{color:var(--ui-accent);font-weight:600;text-decoration:none}
+        .lg-help a:hover{text-decoration:underline}
+        .lg-foot{margin:24px 0 0;text-align:center;font-size:12px;color:var(--ui-muted)}
+        .lg-card button:focus-visible,.lg-row a:focus-visible,.lg-help a:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+
+        .lg-panel{align-content:center;gap:16px}
+        .lg-points{padding:22px 26px}
+        .lg-points .lg-list{gap:12px}
+        .lg-points .lg-list li{font-size:14px;gap:10px;color:var(--ui-muted)}
+        .lg-points .lg-list i{width:26px;height:26px;border-radius:8px;font-size:13px}
         @media(max-width:860px){
             body.billing-login{grid-template-columns:1fr}
             .lg-hero{padding:72px 28px 40px;border-right:0;border-bottom:1px solid var(--ui-line)}
@@ -137,12 +170,6 @@
             <button type="submit" class="lg-submit" id="lgSubmit">Masuk</button>
         </form>
 
-        <ul class="lg-list">
-            @foreach ($screen['points'] as $point)
-                <li><i>&#10003;</i>{{ $point }}</li>
-            @endforeach
-        </ul>
-
         @if ($screen['help_url'] && $screen['help_text'] !== '')
             <p class="lg-help"><a href="{{ $screen['help_url'] }}" target="_blank" rel="noopener noreferrer">{{ $screen['help_text'] }}</a></p>
         @endif
@@ -154,6 +181,13 @@
                 &copy; {{ date('Y') }} {{ $businessName }}
             @endif
         </p>
+    </div>
+    <div class="lg-card lg-points">
+    <ul class="lg-list">
+        @foreach ($screen['points'] as $point)
+            <li><i>&#10003;</i>{{ $point }}</li>
+        @endforeach
+    </ul>
     </div>
 </main>
 
