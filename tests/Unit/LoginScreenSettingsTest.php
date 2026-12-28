@@ -17,6 +17,10 @@ function loginScreenPayload(array $extra = []): array
         'login_form_title' => 'Masuk {nama}',
         'login_message' => 'Silakan masuk ke {slug}.',
         'login_accent' => 'amber',
+        'theme' => 'dark',
+        'login_label' => 'Username atau kode pelanggan',
+        'login_placeholder' => 'Masukkan username',
+        'show_art' => '1',
     ], $extra);
 }
 
@@ -96,6 +100,54 @@ test('masukan tidak valid ditolak', function () {
     }
 
     expect(BillingSetting::current()->getAttribute('login_screen'))->toBeNull();
+});
+
+test('opsi tambahan tersimpan dan tampil di halaman login', function () {
+    $this->actingAs($this->lsSuper)
+        ->put(route('billing-settings.login-screen'), loginScreenPayload([
+            'theme' => 'light',
+            'footer' => 'Powered by {nama}',
+            'help_whatsapp' => '081234567890',
+            'help_text' => 'Hubungi admin',
+            'show_art' => '0',
+            'accent_hex' => '#1d4ed8',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $screen = LoginScreen::forLogin();
+
+    expect($screen['theme'])->toBe('light')
+        ->and($screen['show_art'])->toBeFalse()
+        ->and($screen['accent_hex'])->toBe('#1d4ed8')
+        ->and($screen['help_url'])->not->toBeNull();
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('Powered by')
+        ->assertSee('Hubungi admin')
+        ->assertSee('data-theme="light"', false)
+        ->assertSee('--ui-accent:#1d4ed8', false);
+});
+
+test('warna hex terlalu terang atau salah format ditolak', function () {
+    foreach (['#ffff00', 'merah', '#12345'] as $hex) {
+        $this->actingAs($this->lsSuper)
+            ->put(route('billing-settings.login-screen'), loginScreenPayload(['accent_hex' => $hex]))
+            ->assertSessionHasErrors('accent_hex');
+    }
+
+    expect(BillingSetting::current()->getAttribute('login_screen'))->toBeNull();
+});
+
+test('menyimpan login_screen lewat model tidak menghapus opsi tambahan', function () {
+    $settings = BillingSetting::current();
+    $settings->forceFill(['login_screen' => ['footer' => 'Footer A']])->save();
+    $settings->forceFill(['login_screen' => ['tagline' => 'Tagline baru']])->save();
+
+    $raw = LoginScreen::raw(BillingSetting::current()->getAttribute('login_screen'));
+
+    expect($raw['footer'])->toBe('Footer A')
+        ->and($raw['tagline'])->toBe('Tagline baru');
 });
 
 test('admin biasa tidak boleh mengubah tampilan login', function () {
