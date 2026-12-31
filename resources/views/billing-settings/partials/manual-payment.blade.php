@@ -1,3 +1,9 @@
+@php
+    $manualHasErrors = $errors->hasAny([
+        'manual_bank_name', 'manual_account_number', 'manual_account_holder',
+        'manual_admin_whatsapp', 'qris', 'remove_qris', 'payment_gateway',
+    ]);
+@endphp
 <form id='manual-payment-panel' method='POST' action='{{ route('billing-settings.manual-payment') }}' enctype='multipart/form-data' autocomplete='off' style='display:none'>
     @csrf
     @method('PUT')
@@ -69,7 +75,9 @@
 
     body.appendChild(panel);
 
-    if (@json($errors->hasAny(['manual_bank_name', 'manual_account_number', 'manual_account_holder', 'manual_admin_whatsapp', 'qris', 'remove_qris', 'payment_gateway']))) {
+    var hasErrors = {{ $manualHasErrors ? 'true' : 'false' }};
+
+    if (hasErrors) {
         sel.value = 'manual';
         var holder = sel.closest('details');
         if (holder) holder.open = true;
