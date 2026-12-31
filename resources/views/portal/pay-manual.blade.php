@@ -4,11 +4,9 @@
 
 @php
     $rp = fn ($n) => 'Rp'.number_format((int) $n, 0, ',', '.');
-    $qris = (string) config('manual_payment.qris_image');
-    $hasQris = $qris !== '' && file_exists(public_path($qris));
-    $bank = (string) config('manual_payment.bank_name');
-    $account = (string) config('manual_payment.account_number');
-    $holder = (string) config('manual_payment.account_holder');
+    $bank = (string) $manual['bank'];
+    $account = (string) $manual['account'];
+    $holder = (string) $manual['holder'];
     $initialAmount = old('amount', $outstanding > 0 ? number_format($outstanding, 0, ',', '.') : '');
     $waText = 'Halo admin, saya '.$customer->name.' ('.$customer->code.') sudah membayar. Mohon dicek.';
 @endphp
@@ -36,29 +34,29 @@
         @endif
     </section>
 
-    <section class='pt-card' style='margin-top:12px'>
-        <h2 style='font-size:16px;margin:0 0 8px'>Bayar dengan QRIS {{ $bank }}</h2>
-        @if ($hasQris)
-            <img src='{{ asset($qris) }}' alt='QRIS {{ $bank }}' style='display:block;width:100%;max-width:280px;margin:8px auto'>
+    @if ($manual['has_qris'])
+        <section class='pt-card' style='margin-top:12px'>
+            <h2 style='font-size:16px;margin:0 0 8px'>Bayar dengan QRIS</h2>
+            <img src='{{ route('portal.pay.qris') }}' alt='QRIS pembayaran' style='display:block;width:100%;max-width:280px;margin:8px auto'>
             <p class='pt-muted' style='text-align:center'>Masukkan nominal sendiri sesuai tagihan, lalu bayar.</p>
-        @else
-            <p class='pt-muted'>QRIS belum tersedia. Gunakan transfer rekening di bawah.</p>
-        @endif
-    </section>
+        </section>
+    @endif
 
-    <section class='pt-card' style='margin-top:12px'>
-        <h2 style='font-size:16px;margin:0 0 8px'>Atau transfer ke rekening {{ $bank }}</h2>
-        @if ($account !== '')
+    @if ($account !== '')
+        <section class='pt-card' style='margin-top:12px'>
+            <h2 style='font-size:16px;margin:0 0 8px'>Transfer ke rekening {{ $bank }}</h2>
             <div style='font-size:24px;font-weight:800;letter-spacing:1px'>{{ $account }}</div>
             @if ($holder !== '')
                 <div>a.n. {{ $holder }}</div>
             @endif
             <button type='button' class='pt-btn' style='margin-top:8px' id='copy-account' data-copy='{{ $account }}'>Salin nomor rekening</button>
             <p class='pt-muted' style='margin-top:8px'>Isi berita transfer dengan kode pelanggan: <b>{{ $customer->code }}</b></p>
-        @else
-            <p class='pt-muted'>Nomor rekening belum diatur.</p>
-        @endif
-    </section>
+        </section>
+    @elseif (! $manual['has_qris'])
+        <section class='pt-card' style='margin-top:12px'>
+            <p class='pt-muted'>Metode pembayaran belum diatur. Hubungi admin.</p>
+        </section>
+    @endif
 
     <section class='pt-card' style='margin-top:12px'>
         <h2 style='font-size:16px;margin:0 0 8px'>Sudah bayar?</h2>
@@ -68,12 +66,16 @@
             <input class='pt-field' id='amount' name='amount' inputmode='numeric' autocomplete='off' value='{{ $initialAmount }}' required>
 
             <div class='pt-label' style='margin-top:10px'>Dibayar lewat</div>
-            <label style='display:block;margin-bottom:6px'>
-                <input type='radio' name='method' value='qris' @checked(old('method', 'qris') === 'qris')> QRIS
-            </label>
-            <label style='display:block;margin-bottom:6px'>
-                <input type='radio' name='method' value='transfer' @checked(old('method') === 'transfer')> Transfer rekening
-            </label>
+            @if ($manual['has_qris'])
+                <label style='display:block;margin-bottom:6px'>
+                    <input type='radio' name='method' value='qris' @checked(old('method', 'qris') === 'qris')> QRIS
+                </label>
+            @endif
+            @if ($account !== '')
+                <label style='display:block;margin-bottom:6px'>
+                    <input type='radio' name='method' value='transfer' @checked(old('method', $manual['has_qris'] ? 'qris' : 'transfer') === 'transfer')> Transfer rekening
+                </label>
+            @endif
 
             <button type='submit' class='pt-btn' style='width:100%;margin-top:10px'>Saya sudah bayar</button>
             <p class='pt-muted' style='margin-top:8px'>Admin akan mencocokkan dengan mutasi bank. Pembayaran tercatat setelah admin memeriksa.</p>

@@ -12,6 +12,7 @@ use App\Models\TripayPayment;
 use App\Services\BillingLedger;
 use App\Services\MidtransPayments;
 use App\Services\PaymentGateway;
+use App\Services\PaymentSettings;
 use App\Services\ReceiptText;
 use App\Services\TripayPayments;
 use App\Services\WhatsAppMessage;
@@ -21,7 +22,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PortalPaymentController extends Controller
 {
@@ -33,7 +36,7 @@ class PortalPaymentController extends Controller
     {
         $customer = $this->portalCustomer($request);
 
-        if ((bool) config('manual_payment.enabled')) {
+        if (PaymentSettings::gateway() === 'manual') {
             return $this->manualPage($customer, $ledger);
         }
 
@@ -63,7 +66,7 @@ class PortalPaymentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        abort_if((bool) config('manual_payment.enabled'), 404);
+        abort_if(PaymentSettings::gateway() === 'manual', 404);
 
         $customer = $this->portalCustomer($request);
         $payments = PaymentGateway::service();
@@ -112,7 +115,7 @@ class PortalPaymentController extends Controller
      */
     public function confirm(Request $request): RedirectResponse
     {
-        abort_unless((bool) config('manual_payment.enabled'), 404);
+        abort_unless(PaymentSettings::gateway() === 'manual', 404);
 
         $customer = $this->portalCustomer($request);
 
@@ -157,6 +160,22 @@ class PortalPaymentController extends Controller
         return redirect()->route('portal.pay')->with(
             'pay_notice',
             'Konfirmasi terkirim ke admin. Pembayaran dicatat setelah admin mencocokkan dengan mutasi bank.'
+        );
+    }
+
+    public function qrisImage(Request $request): BinaryFileResponse
+    {
+        abort_unless(PaymentSettings::gateway() === 'manual', 404);
+
+        $this->portalCustomer($request);
+
+        $manual = PaymentSettings::manual();
+
+        abort_unless($manual['has_qris'], 404);
+
+        return response()->file(
+            Storage::disk('local')->path($manual['qris_path']),
+            ['Cache-Control' => 'private, no-store']
         );
     }
 
@@ -264,17 +283,19 @@ class PortalPaymentController extends Controller
 
     private function manualPage(Customer $customer, BillingLedger $ledger): View
     {
+        $manual = PaymentSettings::manual();
+
         $open = Invoice::where('customer_id', $customer->id)
             ->whereIn('status', ['unpaid', 'partial'])
             ->orderBy('issued_on')
             ->orderBy('id')
             ->get();
 
-        $adminWa = (string) (data_get($customer->wilayah, 'admin_whatsapp')
-            ?: config('manual_payment.admin_whatsapp'));
+        $adminWa = (string) (data_get($customer->wilayah, 'admin_whatsapp') ?: $manual['whatsapp']);
 
         return view('portal.pay-manual', [
             'customer' => $customer,
+            'manual' => $manual,
             'outstanding' => (int) $open->sum(
                 fn (Invoice $invoice) => (int) $invoice->total - (int) $invoice->paid_amount
             ),

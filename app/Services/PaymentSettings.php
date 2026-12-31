@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BillingSetting;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Pengaturan integrasi pembayaran. Nilai dari menu Pengaturan didahulukan;
@@ -11,7 +12,11 @@ use Illuminate\Support\Facades\Route;
  */
 class PaymentSettings
 {
-    public const GATEWAYS = ['tripay' => 'Tripay', 'midtrans' => 'Midtrans'];
+    public const GATEWAYS = [
+        'tripay' => 'Tripay',
+        'midtrans' => 'Midtrans',
+        'manual' => 'Manual (QRIS / Transfer)',
+    ];
 
     public const MODES = ['sandbox' => 'Sandbox (uji coba)', 'production' => 'Produksi'];
 
@@ -68,6 +73,25 @@ class PaymentSettings
         $stored = self::stored('midtrans_signature_key');
 
         return $stored !== '' ? $stored : trim((string) config('midtrans.signature_key'));
+    }
+
+    /**
+     * Data pembayaran manual (rekening dan QRIS) dari menu Pengaturan.
+     *
+     * @return array{bank: string, account: string, holder: string, whatsapp: string, qris_path: string, has_qris: bool}
+     */
+    public static function manual(): array
+    {
+        $path = self::stored('manual_qris_path');
+
+        return [
+            'bank' => self::stored('manual_bank_name'),
+            'account' => self::stored('manual_account_number'),
+            'holder' => self::stored('manual_account_holder'),
+            'whatsapp' => self::stored('manual_admin_whatsapp'),
+            'qris_path' => $path,
+            'has_qris' => $path !== '' && Storage::disk('local')->exists($path),
+        ];
     }
 
     /** @return array<string, array{percent: float, flat: int}> */
