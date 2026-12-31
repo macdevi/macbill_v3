@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Concerns\ResolvesPortalCustomer;
 use App\Models\BillingReceipt;
 use App\Models\BillingSetting;
+use App\Models\Customer;
+use App\Models\CustomerRequest;
 use App\Models\Invoice;
 use App\Models\TripayPayment;
 use App\Services\BillingLedger;
@@ -12,6 +14,7 @@ use App\Services\MidtransPayments;
 use App\Services\PaymentGateway;
 use App\Services\ReceiptText;
 use App\Services\TripayPayments;
+use App\Services\WhatsAppMessage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,9 +27,16 @@ class PortalPaymentController extends Controller
 {
     use ResolvesPortalCustomer;
 
+    private const CONFIRM_PREFIX = 'Konfirmasi pembayaran';
+
     public function create(Request $request, BillingLedger $ledger): View
     {
         $customer = $this->portalCustomer($request);
+
+        if ((bool) config('manual_payment.enabled')) {
+            return $this->manualPage($customer, $ledger);
+        }
+
         $payments = PaymentGateway::service();
 
         $open = Invoice::where('customer_id', $customer->id)
@@ -53,6 +63,8 @@ class PortalPaymentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_if((bool) config('manual_payment.enabled'), 404);
+
         $customer = $this->portalCustomer($request);
         $payments = PaymentGateway::service();
 
@@ -92,6 +104,60 @@ class PortalPaymentController extends Controller
         );
 
         return redirect()->route('portal.payments.show', $payment->id);
+    }
+
+    /**
+     * Pelanggan menandai sudah membayar (QRIS/transfer manual). Hanya mengirim
+     * notifikasi ke admin; saldo dan invoice baru berubah setelah admin mencatat.
+     */
+    public function confirm(Request $request): RedirectResponse
+    {
+        abort_unless((bool) config('manual_payment.enabled'), 404);
+
+        $customer = $this->portalCustomer($request);
+
+        $request->merge([
+            'amount' => preg_replace('/\D+/', '', (string) $request->input('amount')),
+        ]);
+
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
+            'method' => ['required', Rule::in(['qris', 'transfer'])],
+        ], [
+            'amount.required' => 'Nominal wajib diisi.',
+            'amount.integer' => 'Nominal harus berupa angka.',
+            'amount.min' => 'Nominal minimal Rp1.000.',
+            'amount.max' => 'Nominal terlalu besar.',
+            'method.required' => 'Pilih metode pembayaran.',
+            'method.in' => 'Metode pembayaran tidak valid.',
+        ]);
+
+        $waiting = CustomerRequest::where('customer_id', $customer->id)
+            ->where('type', 'billing')
+            ->where('status', 'pending')
+            ->where('message', 'like', self::CONFIRM_PREFIX.'%')
+            ->count();
+
+        if ($waiting >= 3) {
+            return back()->withInput()->withErrors([
+                'amount' => 'Masih ada 3 konfirmasi yang menunggu admin. Tunggu hingga diproses.',
+            ]);
+        }
+
+        $label = $data['method'] === 'qris' ? 'QRIS' : 'transfer rekening';
+
+        CustomerRequest::create([
+            'customer_id' => $customer->id,
+            'type' => 'billing',
+            'status' => 'pending',
+            'message' => self::CONFIRM_PREFIX.': Rp'.number_format((int) $data['amount'], 0, ',', '.')
+                .' via '.$label.'. Mohon dicek di mutasi.',
+        ]);
+
+        return redirect()->route('portal.pay')->with(
+            'pay_notice',
+            'Konfirmasi terkirim ke admin. Pembayaran dicatat setelah admin mencocokkan dengan mutasi bank.'
+        );
     }
 
     public function show(Request $request, int $id): View
@@ -194,6 +260,33 @@ class PortalPaymentController extends Controller
         return $change
             ? $redirect->withInput(['amount' => number_format((int) $payment->amount, 0, ',', '.')])
             : $redirect;
+    }
+
+    private function manualPage(Customer $customer, BillingLedger $ledger): View
+    {
+        $open = Invoice::where('customer_id', $customer->id)
+            ->whereIn('status', ['unpaid', 'partial'])
+            ->orderBy('issued_on')
+            ->orderBy('id')
+            ->get();
+
+        $adminWa = (string) (data_get($customer->wilayah, 'admin_whatsapp')
+            ?: config('manual_payment.admin_whatsapp'));
+
+        return view('portal.pay-manual', [
+            'customer' => $customer,
+            'outstanding' => (int) $open->sum(
+                fn (Invoice $invoice) => (int) $invoice->total - (int) $invoice->paid_amount
+            ),
+            'balance' => $ledger->balance((int) $customer->id),
+            'pending' => CustomerRequest::where('customer_id', $customer->id)
+                ->where('type', 'billing')
+                ->where('status', 'pending')
+                ->where('message', 'like', self::CONFIRM_PREFIX.'%')
+                ->latest('id')
+                ->first(),
+            'wa' => $adminWa !== '' ? WhatsAppMessage::phone($adminWa) : null,
+        ]);
     }
 
     private function gatewayService(TripayPayment $payment): TripayPayments

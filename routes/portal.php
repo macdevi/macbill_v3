@@ -28,6 +28,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/bayar', [PortalPaymentController::class, 'create'])->name('pay');
         Route::post('/bayar', [PortalPaymentController::class, 'store'])
             ->middleware('throttle:6,1,portal-pay')->name('pay.store');
+        Route::post('/bayar/konfirmasi', [PortalPaymentController::class, 'confirm'])
+            ->middleware('throttle:6,1,portal-pay-confirm')->name('pay.confirm');
         Route::get('/bayar/{id}', [PortalPaymentController::class, 'show'])
             ->whereNumber('id')->name('payments.show');
         Route::get('/bayar/{id}/status', [PortalPaymentController::class, 'status'])
