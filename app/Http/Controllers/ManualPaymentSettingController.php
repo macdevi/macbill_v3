@@ -3,18 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\BillingSetting;
+use App\Models\TripayPayment;
 use App\Services\PaymentSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ManualPaymentSettingController extends Controller
 {
     /**
-     * Halaman Pengaturan yang sama, ditambah bagian Pembayaran manual tepat di
-     * bawah Integrasi pembayaran saat gateway Manual dipilih.
+     * Halaman Pengaturan yang sama; form Manual disisipkan ke dalam kartu
+     * Integrasi pembayaran dan tampil saat gateway Manual dipilih.
      */
     public function page(): Response
     {
@@ -56,9 +58,19 @@ class ManualPaymentSettingController extends Controller
             'qris.uploaded' => 'Unggahan gagal. Pastikan ukuran gambar maksimal 2 MB.',
         ]);
 
+        if (
+            PaymentSettings::gateway() !== 'manual'
+            && TripayPayment::where('status', TripayPayment::PENDING)->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'payment_gateway' => 'Masih ada pembayaran pelanggan yang menunggu. Tunggu selesai atau kedaluwarsa sebelum beralih ke Manual.',
+            ]);
+        }
+
         $settings = BillingSetting::current();
 
         $attributes = [
+            'payment_gateway' => 'manual',
             'manual_bank_name' => trim($data['manual_bank_name']),
             'manual_account_number' => trim($data['manual_account_number']),
             'manual_account_holder' => trim($data['manual_account_holder']),
@@ -91,7 +103,7 @@ class ManualPaymentSettingController extends Controller
         }
 
         return redirect()->route('billing-settings.index')
-            ->with('status', 'Pembayaran manual disimpan. Pelanggan langsung melihat data ini di portal.');
+            ->with('status', 'Gateway Manual aktif. Pelanggan langsung melihat rekening dan QRIS ini di portal.');
     }
 
     public function qris(): BinaryFileResponse
